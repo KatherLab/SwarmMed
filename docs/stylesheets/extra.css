@@ -1,0 +1,17 @@
+/* Full-width button row, e.g. "Get started" and "Troubleshooting" on the home page. */
+.button-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.8rem;
+  margin: 1.2em 0;
+}
+
+.button-row p {
+  display: contents;
+}
+
+.button-row .md-button {
+  margin: 0;
+  width: 100%;
+  text-align: center;
+}

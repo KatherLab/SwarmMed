@@ -69,7 +69,15 @@ authors:
       Germany
     email: kather.jn@tu-dresden.de
 repository-code: https://github.com/KatherLab/SwarmMed
-url: https://github.com/KatherLab/SwarmMed
+url: https://swarmmed.readthedocs.io/
+doi: 10.5281/zenodo.24519319
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24519319
+    description: Archived release v1.0.6 on Zenodo
+  - type: doi
+    value: 10.5281/zenodo.23976140
+    description: All versions on Zenodo (concept DOI)
 abstract: >-
   SwarmMed is an open-source platform for running decentralized (swarm) learning
   studies on biomedical data across institutions. It provides a web interface

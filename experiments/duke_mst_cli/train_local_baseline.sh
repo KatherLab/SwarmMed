@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Train one matched baseline of the breast MRI worked example (docs/reproduce.md, Baselines).
+# Train one matched baseline of the breast MRI worked example (docs/breast-mri-worked-example.md, Baselines).
 #
 # Runs MediSwarm's training code in local-training mode, in the image of the swarm runs and with
 # the same settings, on one site's data, then writes the last and the best checkpoint as

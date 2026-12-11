@@ -3,7 +3,7 @@
 This module produces the explainability artefacts (per-case predictions,
 GradCAM / GradCAM++ / OCA heatmaps, and a composite multi-cohort figure) for
 a Duke MST federated checkpoint. The checkpoint this page calls Repetition 1 is
-the second swarm repetition in [`docs/reproduce.md`](../../../docs/reproduce.md)
+the second swarm repetition in [`docs/breast-mri-worked-example.md`](../../../docs/breast-mri-worked-example.md)
 (FLARE job `37bc58d0-9425-4180-9846-7273cd55d2bf`), as the Status section of
 [`docs/explainability.md`](../../../docs/explainability.md#status) explains.
 

@@ -434,7 +434,7 @@ ECGs of the hospitals' own patients; SwarmMed installed directly on a hospital's
 in an added container; installation and operation by a hospital's own staff; failover to the standby
 FL server at the hospitals (it was rehearsed twice with this template on two lab machines in one
 institution: on 23 Nov 2026 with SwarmMed 1.0.5, which needed workarounds, and on 24 Nov 2026 with
-1.0.6, which did not; see [Server failover](../../docs/failover.md#testing-status)); NetBird as the
+1.0.6, which did not; see [Server failover](../../docs/server-failover.md#testing-status)); NetBird as the
 overlay; the PTB-XL 500 Hz records.
 
 ## Explainability

@@ -57,7 +57,7 @@ of the public record names to the training, validation and test splits.
 
 Each folder has a `training.py` and a results visualization script, `res_viz.py`
 (rename it to `results_visualization.py` in a code bundle). Only the PyTorch example
-has been run with SwarmMed: in the [scalability benchmark](../docs/scalability.md),
+has been run with SwarmMed: in the [scalability benchmark](../docs/scalability-benchmark.md),
 on local-test networks of 3, 5, 10 and 20 clients (22 September 2026) and of 50 clients
 (9 October 2026: the first attempt aborted, the second completed) on one host, CPU
 only. The other examples are provided but not
@@ -95,4 +95,4 @@ the MST classifier (`training.py`), a results plot for a 3D ResNet checkpoint
 (`res_viz.py`), their `requirements.txt` and the worked example's split files
 (`data_splits/`). They are not a template: they have to be renamed before use, and
 the worked example itself was trained with `experiments/duke_mst_cli/training.py`
-([Reproducing the worked example](../docs/reproduce.md)).
+([Reproducing the worked example](../docs/breast-mri-worked-example.md)).

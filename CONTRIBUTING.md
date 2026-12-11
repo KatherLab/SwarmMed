@@ -13,14 +13,17 @@ This guide will help you get onboarded and explain how to contribute effectively
     cd SwarmMed
     ```
 3.  **Set up your environment**:
-    - Run `make install` to install uv (if needed) and synchronize the Python dependencies into `.venv`.
+    - Run `make install` to install uv (if needed), Python 3.12 and the Python dependencies into `.venv`.
+    - Add the development tools (Ruff, pytest): `uv pip install -e '.[dev]'`
     - Install frontend tools: `npm install`
 4.  **Prepare the application stack**:
     - `make start` (builds the Docker services and brings the stack online)
     - Stop the stack when you are done: `make stop`
-5.  **Run migrations and start the server**:
-    - `make migrate` to apply migrations inside the app container
+5.  **Create an admin account**:
     - `make superuser` to create an admin account
+    - The app container applies migrations when it starts. After a model change, `make migrate` creates and applies the new migrations.
+
+The full guide, including how to run the tests, is in [docs/contributing.md](docs/contributing.md).
 
 ## 🛠 Development Workflow
 
@@ -47,25 +50,26 @@ npx webpack --watch
 
 If you modify any Celery tasks in `tasks.py`, you **must** restart the worker to apply the changes:
 ```bash
-make restart-celery
+docker restart celery_worker
 ```
 
 ## 🏗 App Structure
 
-The project follows a modular Django architecture. Each specific functionality is encapsulated in an app within the `apps/` directory:
+The project follows a modular Django architecture. Project settings, Celery initialization and root URLs are in `core/`. Each specific functionality is encapsulated in an app within the `apps/` directory. The apps are on the Python path under their short names, so refer to them as `network`, `training` and so on, not `apps.network`:
 
 | App | Description |
 | :--- | :--- |
-| **`core`** | Project configuration, settings, Celery initialization, and root URLs. |
+| **`common`** | Shared models, middleware, utilities, and tests for the CLI and installation. |
 | **`home`** | Main dashboard, statistics aggregation, and overview cards. |
-| **`apps.users`** | User authentication, profiles, and role-based access control (Admin, Developer, User). |
-| **`apps.project`** | Collaborative project management and code/requirement script imports. |
-| **`apps.data`** | Management of datasets, S3 storage integration, and data validation. |
-| **`apps.network`** | Infrastructure provisioning for Swarm networks using Docker. |
-| **`apps.training`** | Job submission to NVIDIA FLARE, status tracking, and real-time log streaming. |
-| **`apps.results`** | Synchronization of training results from S3 and automated visualization runs. |
-| **`apps.logs`** | Centralized, project-specific logging stored in the database. |
-| **`apps.communication`**| Internal messaging system for project participants. |
+| **`users`** | User authentication, profiles, and role-based access control (Admin, Developer, User). |
+| **`project`** | Collaborative project management and code/requirement script imports. |
+| **`data`** | Management of datasets, S3 storage integration, and data validation. |
+| **`network`** | Infrastructure provisioning for Swarm networks using Docker. |
+| **`training`** | Job submission to NVIDIA FLARE, status tracking, and real-time log streaming. |
+| **`results`** | Synchronization of training results from S3 and automated visualization runs. |
+| **`logs`** | Centralized, project-specific logging stored in the database. |
+| **`communication`**| Internal messaging system for project participants. |
+| **`backup`** | Encrypted database and media backup and restore. |
 
 ## 📜 Coding Guidelines
 
@@ -75,7 +79,7 @@ To maintain a clean and readable codebase, we strictly follow these rules:
 All Python code must adhere to [PEP 8](https://peps.python.org/pep-0008/) standards. We use **Ruff** for linting and automatic fixes:
 
 ```bash
-python -m ruff check . --fix
+.venv/bin/ruff check . --fix
 ```
 
 ### 2. Security Scans
@@ -98,7 +102,13 @@ We prioritize a "soft onboarding" experience.
 - **Simplicity:** Prefer readable, explicit code over "clever" one-liners.
 
 ### 4. Testing
-Proactively add unit tests in the respective `tests.py` files of the app you are modifying. Ensure all existing tests pass before submitting a Pull Request.
+Proactively add unit tests in the app you are modifying, either in its `tests.py` or in a `test_<topic>.py` module. Run them in the app container, for example:
+
+```bash
+docker exec -w /app swarmmedhub python3 manage.py test network.test_failover
+```
+
+Ensure all existing tests pass before submitting a Pull Request.
 
 ## 📥 How to Contribute
 

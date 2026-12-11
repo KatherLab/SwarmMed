@@ -772,7 +772,7 @@ def run(args: argparse.Namespace):
                             "not start this Hub's own FL server: this Hub uses the "
                             f"FL server at {switched_to}, which another site "
                             "started; see 'When the Hub that ran the server comes "
-                            "back' in docs/failover.md."
+                            "back' in docs/server-failover.md."
                         )
                     raise ValueError(message)
             result = network_services.serialize_network(
@@ -1189,7 +1189,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(argv)
     except CLIUsageError as exc:
-        json_output = bool(argv and "--json" in argv)
+        raw_argv = argv if argv is not None else sys.argv[1:]
+        json_output = "--json" in raw_argv
         if json_output:
             print(
                 json.dumps(

@@ -1,4 +1,5 @@
 site_name: SwarmMed Documentation
+site_url: https://swarmmed.readthedocs.io/
 
 repo_name: KatherLab/SwarmMed
 repo_url: https://github.com/KatherLab/SwarmMed
@@ -6,31 +7,42 @@ repo_url: https://github.com/KatherLab/SwarmMed
 nav:
     - Home: index.md
     - Concepts:
+        - Concepts: concepts.md
         - Background: background.md
-        - SwarmMed and NVIDIA FLARE: nvflare-comparison.md
-        - Runtime backend and portability: runtime-backend.md
+        - SwarmMed and NVIDIA FLARE: swarmmed-and-nvidia-flare.md
     - Set up:
+        - Set up: set-up.md
         - Getting started: getting-started.md
         - Installation: installation.md
-        - Operating systems: os-support.md
+        - Operating systems: operating-systems.md
         - Hardware: hardware.md
         - Networking: networking.md
-        - Server failover: failover.md
     - Build a task:
+        - Build a task: build-a-task.md
         - Templates: templates.md
         - Bring your own task: bring-your-own-task.md
-        - Code bundle reference: developer.md
+        - Code bundle reference: code-bundle-reference.md
     - Run a study:
-        - Web interface: usage.md
+        - Run a study: run-a-study.md
+        - Web interface: web-interface.md
         - CLI: cli.md
         - Explainability: explainability.md
+    - Operate:
+        - Operate: operate.md
+        - Server failover: server-failover.md
+        - Troubleshooting: troubleshooting.md
     - Security:
+        - Security: security.md
         - Threat model: threat-model.md
-        - Security controls: security.md
-    - Results:
-        - Breast MRI worked example: reproduce.md
-        - Scalability benchmark: scalability.md
-    - Contributing: contribution.md
+        - Security controls: security-controls.md
+    - Reference:
+        - Reference: reference.md
+        - Runtime backend: runtime-backend.md
+        - Validation:
+            - Breast MRI worked example: breast-mri-worked-example.md
+            - Scalability benchmark: scalability-benchmark.md
+            - Deployment across three hospitals: deployment-across-three-hospitals.md
+        - Contributing: contributing.md
 
 extra:
   generator: false
@@ -51,6 +63,7 @@ copyright: >
 
 theme:
   name: material
+  custom_dir: overrides
 
   font:
     text: Open Sans
@@ -130,3 +143,9 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.tasklist:
       custom_checkbox: true
+
+extra_css:
+  - stylesheets/extra.css
+
+validation:
+  anchors: warn

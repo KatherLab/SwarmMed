@@ -25,3 +25,7 @@ certs/
 celerybeat-schedule
 uv.lock
 *.pyc
+
+# Local documentation builds
+_build/
+site/

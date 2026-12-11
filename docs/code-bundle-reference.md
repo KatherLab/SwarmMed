@@ -1,63 +1,69 @@
 ---
-title: Developer Guide
-description: A guide for developers to write shared project scripts for SwarmMedHub and the swarmed CLI.
+icon: material/code-braces
+title: Code bundle reference
+description: Reference for the scripts of a SwarmMed code bundle, the helper objects they receive and the sandbox they run in.
 ---
 
-# Developer Guide
+# Code bundle reference
 
-This guide describes the shared project script contract used by both SwarmMedHub and the `swarmed` CLI. The same project code bundle can be imported through the web UI or with `swarmed project create --code-dir PATH` or `swarmed project update --code-dir PATH`. The CLI runs inside the application container, so `PATH` must lie inside the repository directory ([CLI](cli.md)).
+This page is the reference for developers who write a project's code bundle. It
+describes each script, the helper object it receives, how SwarmMed builds the training
+job, and the sandbox in which the other scripts run. SwarmMedHub and the `swarmed` CLI
+use the same bundle. For a step-by-step guide, see
+[Bring your own task](bring-your-own-task.md). For ready-made bundles, see
+[Templates](templates.md).
 
-SwarmMed supports five script types:
+## :material-folder-outline: Bundle layout { #bundle-layout }
 
-*   **Data Validation Scripts:** Verify the quality and format of your datasets.
-*   **Data Visualization Scripts:** Explore your datasets through plots and charts.
-*   **Training Scripts (NVFlare):** Custom machine learning logic for decentralized training.
-*   **Results Visualization Scripts:** Analyze and visualize the models and metrics produced by training.
-*   **Explainability Scripts:** Explain a trained model's predictions case by case for review at the site.
+| File | Required | Runs in | Purpose |
+|---|---|---|---|
+| `training.py` | Yes | NVIDIA FLARE client at each site | The training loop |
+| `requirements.txt` | No | Runtime image build | Packages `training.py` needs |
+| `validation.py` | No | Sandbox | Data checks |
+| `visualization.py` | No | Sandbox | Data plots |
+| `results_visualization.py` | No | Sandbox | Plots of a training job's results |
+| `explainability.py` | No | Sandbox | Per-case explanations of a job's model |
 
-!!! tip "Example Code"
-    Templates for several kinds of data are listed in [Templates](templates.md), and [Bring your own task](bring-your-own-task.md) walks through writing a bundle; the framework examples are in the [examples/](https://github.com/KatherLab/SwarmMed/tree/main/examples) directory of the repository.
+Other support files are kept relative to the project root and imported with the
+training code.
 
-!!! tip "Testing Locally"
-    Validation and visualization scripts need no network: run them from the **Data** page or with `swarmed data validate` and `swarmed data visualize`. To test a training script on a single host, create a local test network, either by selecting `Test in local environment` as the creation method in the network settings or with `swarmed network create --local-test`, and review the output on the logs page.
+Import a bundle in the web interface or with the CLI:
 
-## 📦 Shared Project Bundle
+```bash
+swarmed project create --code-dir PATH ...
+swarmed project update --code-dir PATH ...
+```
 
-Both interfaces use the same project bundle layout:
+When the CLI runs in the application container (the usual case), `PATH` must lie inside
+the repository directory ([CLI](cli.md#running-the-cli)).
 
-*   **Required:** `training.py`
-*   **Optional:** `requirements.txt`, `validation.py`, `visualization.py`, `results_visualization.py`, `explainability.py`
-*   **Additional support files:** Preserved relative to the project root and imported under the training code layout
+!!! tip "Test locally"
+    Validation and visualization scripts need no network. Run them from the **Data**
+    page or with `swarmed data validate` and `swarmed data visualize`. To test a
+    training script on one host, create a local test network, either with **Test in
+    local environment** in the network settings or with
+    `swarmed network create --local-test`. Then read the output on the logs page.
 
-This shared bundle is what lets the same project be created and executed through either SwarmMedHub or the local `swarmed` workflow.
+## :material-check-decagram-outline: Validation scripts { #validation-scripts }
 
-## 🧪 Validation Scripts
+A validation script checks the quality, format and integrity of the site's data before
+training.
 
-Validation scripts are used to verify the quality, format, and integrity of your data before starting a training experiment.
+### `validation` object
 
-### `validation` Object
+The sandbox defines a global `validation` object:
 
-Your validation script has access to a global `validation` object:
+| Method | Description |
+|---|---|
+| `add_check(name, status, message="", details=None)` | Records one check. `status` is `"ok"`, `"info"`, `"warning"` or `"error"`. `details` is an optional dict. |
+| `get_data_path(relative_path="")` | Returns the URL from which a data file is streamed, or `None` if there is no such file. Without an argument it returns `"."`. Files are read from object storage on demand, not copied. |
+| `open(relative_path, mode="r", **kwargs)` | Opens a data file for streaming. Raises `FileNotFoundError` if there is no such file. |
+| `exists(relative_path)` | Returns whether a file exists. Directories are not entries of their own, so this returns `False` for them. Use `listdir()` instead. |
+| `listdir(relative_path="")` | Lists the files under a directory, with paths relative to it, including files in subdirectories. Without an argument it lists every file of the project's data. |
 
-*   **`add_check(name, status, message="", details=None)`**: Records the result of a validation check.
-    *   **`name`** (str): The name of the check (e.g., "Check for missing values").
-    *   **`status`** (str): The outcome, which can be `"ok"`, `"info"`, `"warning"` or `"error"`.
-    *   **`message`** (str): A descriptive message about the outcome.
-    *   **`details`** (dict): A dictionary for any additional information.
-*   **`get_data_path(relative_path="")`**: Returns the URL from which a file of your project's data is streamed, or `None` if there is no such file. Files are read from the object storage on demand, not copied.
-*   **`open(relative_path, mode='r', **kwargs)`**: Opens a file from your project's data for streaming; raises `FileNotFoundError` if there is no such file.
-*   **`exists(relative_path)`**: Checks if a file exists. Directories are not entries of their own, so `exists()` returns `False` for them; use `listdir()` instead.
-*   **`listdir(relative_path="")`**: Lists the files under a directory, with their paths relative to it, including files in its subdirectories. Without an argument it lists every file of the project's data.
+The available packages are listed under [Sandbox environment](#sandbox-environment).
 
-!!! warning "Available packages for validation and visualization"
-    The execution environment (sandbox) comes pre-installed with a wide range of data science and machine learning libraries:
-
-    *   **Numerical & Data:** `numpy`, `pandas`, `scikit-learn`
-    *   **Plotting:** `matplotlib`, `seaborn`
-    *   **Deep Learning:** `torch`, `tensorflow`, `keras`, `pytorch-lightning`
-    *   **NLP & Vision:** `transformers`, `datasets`, `monai`
- 
-??? example "Example Validation Script"
+??? example "Example validation script"
     ```python title="validation.py" linenums="1"
     import pandas as pd
 
@@ -192,22 +198,21 @@ Your validation script has access to a global `validation` object:
     )
     ```
 
-## 📊 Visualization Scripts
+## :material-chart-scatter-plot: Visualization scripts { #visualization-scripts }
 
-Visualization scripts allow you to generate plots and charts to explore your data.
+A visualization script plots the site's data.
 
-### `visualization` Object
+### `visualization` object
 
-*   **`save_plot(title="Untitled Plot")`**: Saves the current Matplotlib figure. You can save up to **4 plots** per run; further calls are ignored without an error, so the fifth plot of the example below is not kept.
-*   **`get_data_path(relative_path="")`**: Returns the URL from which a data file is streamed.
-*   **`open(relative_path, mode='r', **kwargs)`**: Opens a data file.
-*   **`exists(relative_path)`**: Checks if a file exists (not a directory).
-*   **`listdir(relative_path="")`**: Lists the files under a directory, including those in subdirectories.
+| Method | Description |
+|---|---|
+| `save_plot(title="Untitled Plot")` | Saves the current Matplotlib figure. A run keeps at most **4 plots**. Further calls are ignored without an error. |
+| `get_data_path(relative_path="")` | Returns the URL from which a data file is streamed. |
+| `open(relative_path, mode="r", **kwargs)` | Opens a data file. |
+| `exists(relative_path)` | Returns whether a file (not a directory) exists. |
+| `listdir(relative_path="")` | Lists the files under a directory, including those in subdirectories. |
 
-!!! warning "Available packages for visualization"
-    Visualization scripts run in the same sandbox image as validation scripts, so the same packages are available (see [Sandbox Environment](#sandbox-environment)).
-
-??? example "Example Visualization Script"
+??? example "Example visualization script"
     ```python title="visualization.py" linenums="1"
     import matplotlib.pyplot as plt
     import pandas as pd
@@ -305,43 +310,29 @@ Visualization scripts allow you to generate plots and charts to explore your dat
 
             visualization.save_plot("Age vs BMI Scatter")
 
-            # --- Plot 5: Correlation Matrix (Heatmap) ---
-            plt.figure(figsize=(10, 8))
-            corr = df.drop(columns=["patient_id"]).corr()
-
-            # Create a heatmap with diverging colors
-            sns.heatmap(
-                corr,
-                annot=True,
-                fmt=".2f",
-                cmap="RdBu_r",
-                center=0,
-                square=True,
-                linewidths=0.5,
-                cbar_kws={"shrink": 0.8},
-            )
-
-            plt.title("Feature Correlation Matrix", fontsize=16, pad=20)
-            plt.tight_layout()
-
-            visualization.save_plot("Correlation Matrix")
-
     except Exception as e:
         print(f"Error creating visualizations: {e}")
     ```
 
-## 📈 Results Visualization Scripts
+## :material-chart-areaspline: Results visualization scripts { #results-visualization-scripts }
 
-These scripts are used to analyze the output of a training job. They have access to the models and metrics generated during execution.
+A results visualization script analyzes the output of a training job. It runs in the
+same sandbox and receives a `visualization` object with `open()`, `exists()`,
+`listdir()` and `save_plot()` as above (at most 4 plots).
 
-### `visualization` Object (Results Context)
+!!! note
+    The results visualization object has **no** `get_data_path()`.
 
-In addition to the standard methods, the results visualization object includes:
+It adds two methods:
 
-*   **`get_model(client_name="fl-client-1", model_filename="model.pt")`**: Retrieves the model file `results/<client_name>/<model_filename>` of the job and parses it (PyTorch `.pt`, `.pth`, `.ckpt`, NumPy `.npy`, `.npz`, pickled or joblib files, and Keras `.h5` or `.keras` files). If that file does not exist, it uses the first model file it finds among the job's results, so pass the participant name and the file name shown on the **Results** page; the global model that NVFlare's PyTorch persistor writes is `FL_global_model.pt`.
-*   **`load_weights(model, client_name="fl-client-1", model_filename="model.pt")`**: Loads the retrieved weights into a provided model instance (supports PyTorch, Keras, and Scikit-learn). PyTorch weights are loaded with `strict=False`, so parameters whose names do not match the model are skipped without an error.
+| Method | Description |
+|---|---|
+| `get_model(client_name="fl-client-1", model_filename="model.pt")` | Retrieves and parses the job's result file `results/<client_name>/<model_filename>`. Supports PyTorch (`.pt`, `.pth`, `.ckpt`), NumPy (`.npy`, `.npz`), pickle or joblib files and Keras (`.h5`, `.keras`). If that file does not exist, it uses the first model file it finds among the job's results. Pass the participant name and file name shown on the **Results** page. |
+| `load_weights(model, client_name="fl-client-1", model_filename="model.pt")` | Loads the retrieved weights into a model instance (PyTorch, Keras or scikit-learn). PyTorch weights are loaded with `strict=False`, so parameters whose names do not match are skipped without an error. |
 
-??? example "Example Results Visualization Script"
+The global model that NVIDIA FLARE's PyTorch persistor writes is `FL_global_model.pt`.
+
+??? example "Example results visualization script"
     ```python title="results_visualization.py" linenums="1"
     import os
     import matplotlib.pyplot as plt
@@ -431,7 +422,7 @@ In addition to the standard methods, the results visualization object includes:
         model = BioMedNet(input_dim)
         print("Loading trained model weights...")
         # This will now raise an exception if loading fails
-        visualization.load_weights(model)
+        visualization.load_weights(model, model_filename="FL_global_model.pt")
         model.eval()
         print("Model weights loaded successfully.")
 
@@ -502,65 +493,144 @@ In addition to the standard methods, the results visualization object includes:
         main()
     ```
 
-## Explainability Scripts
+## :material-magnify-scan: Explainability scripts { #explainability-scripts }
 
-`explainability.py` explains a trained model's predictions case by case. It runs in the sandbox like `results_visualization.py`, with the site's data and the job's result files in its manifest, and the Hub shows the cases it adds on the **Results** page, where project members review them ([Explainability](explainability.md#in-swarmmedhub)). Upload it in its own field on the project form (the web folder upload stores every `.py` file as training code) or put it at the root of a `--code-dir`.
+`explainability.py` explains a trained model's predictions case by case. It runs in the
+sandbox like `results_visualization.py`. Its manifest holds the site's data and the
+job's result files. The Hub shows the cases it adds on the **Results** page, where
+project members review them ([Explainability](explainability.md#in-swarmmedhub)).
 
-### `explain` Object
+Upload it in its own field on the project form, or put it at the root of a
+`--code-dir`. The web folder upload stores every `.py` file as training code, so do not
+rely on it for this script.
+
+### `explain` object
 
 The sandbox defines a global `explain` before the script starts:
 
-*   **`listdir(relative_path="")`**, **`exists(relative_path)`**, **`open(relative_path, mode="rb")`**: Read the manifest's files (the site's data under its own paths, the job's result files under `results/<participant>/<file>`).
-*   **`get_model(client_name="fl-client-1", model_filename="model.pt")`** and **`load_weights(model, client_name="fl-client-1", model_filename="model.pt", *, strict=False)`**: As for results visualization; PyTorch files are loaded with `weights_only=True` and NVIDIA FLARE's checkpoint dict is unwrapped.
-*   **`add_case(case_id, *, label=None, prediction=None, score=None, target=None, outcome=None, details=None)`**: Adds a case. `case_id` is the site's pseudonymous ID (`[A-Za-z0-9][A-Za-z0-9._:-]{0,127}`); `outcome` is `TP`, `FP`, `FN`, `TN`, `correct`, `incorrect` or `None`; `details` is a small flat dict of text, numbers or booleans and must not hold identifiers (keys containing `name`, `patient`, `birth`, `dob`, `mrn`, `address`, `phone`, `email`, `ssn`, `insurance` or `accession` are refused).
-*   **`add_panel(case_id, method, title=None)`**: Saves the current matplotlib figure as one panel of the case and closes it. A panel whose method is `raw` or `input` shows the model's input rather than a map; it stays visible in blinded review.
-*   **`add_summary(title)`**: Saves the current figure as a run-level figure.
-*   **`set_info(methods=[...], target=..., notes=..., metrics={...})`**: Run-level information shown above the cases.
+| Method | Description |
+|---|---|
+| `listdir(relative_path="")`, `exists(relative_path)`, `open(relative_path, mode="rb")` | Read the manifest's files. The site's data keeps its own paths. The job's result files are under `results/<participant>/<file>`. |
+| `get_model(client_name="fl-client-1", model_filename="model.pt")` | Looks for `results/<client_name>/<model_filename>`, then that file name in any participant folder, then the global model (`FL_global_model.pt` first) in the client's folder and then in any folder, then any model file. PyTorch files are loaded with `weights_only=True`, and NVIDIA FLARE's checkpoint dict is unwrapped. |
+| `load_weights(model, client_name="fl-client-1", model_filename="model.pt", *, strict=False)` | As for results visualization. |
+| `add_case(case_id, *, label=None, prediction=None, score=None, target=None, outcome=None, details=None)` | Adds a case. See the rules below. |
+| `add_panel(case_id, method, title=None)` | Saves the current Matplotlib figure as one panel of the case and closes it. A panel whose method is `raw` or `input` shows the model's input rather than a map, and stays visible in blinded review. |
+| `add_summary(title)` | Saves the current figure as a run-level summary figure. |
+| `set_info(methods=[...], target=..., notes=..., metrics={...})` | Run-level information shown above the cases. |
 
-Limits: 24 cases, 4 panels per case, 4 summary figures. Every call checks its values and raises `ValueError` on a broken rule. The package `swarmmed_explain` (occlusion, integrated gradients, gradient × input, Grad-CAM, feature ablation, permutation importance, case selection, rank agreement and plotting helpers) can be imported; its README (`swarmmed_explain/README.md`) documents the methods and has a complete example, and every template under `examples/` has an `explainability.py`.
+Rules for `add_case`:
 
-A script that raises an exception or exits with a non-zero code stores nothing, and its output (the last 64 KiB) is shown on the Results page. To test a script on your own machine, or to explain a model that needs a GPU, run it with `python -m swarmmed_explain.run_local --script explainability.py --data DATA_DIR --model FL_global_model.pt --out BUNDLE_DIR` and import the bundle with `swarmed results explain-import`.
+* `case_id` is the site's pseudonymous ID, unique in the run, and must match
+  `[A-Za-z0-9][A-Za-z0-9._:-]{0,127}`.
+* `outcome` is `TP`, `FP`, `FN`, `TN`, `correct`, `incorrect` or `None`.
+* `details` is a flat dict of at most 16 keys (`[A-Za-z0-9_.-]{1,64}`). Values are text
+  of at most 256 characters, finite numbers, booleans or `None`, at most 4 KiB as JSON.
+  It must not hold identifiers. Keys containing, in any case, `name`, `patient`,
+  `birth`, `dob`, `mrn`, `address`, `phone`, `email`, `ssn`, `insurance` or
+  `accession` are refused, including keys such as `filename`.
 
-### How the Hub Runs It
+| Limit | Value |
+|---|---|
+| Cases per run | 24 |
+| Panels per case | 4 |
+| Summary figures per run | 4 |
 
-`results.tasks.run_results_explanation_task` builds the manifest, then `data.sandbox.run_script_in_sandbox(..., run_type="explainability")`:
+Every call checks its values and raises `ValueError` when a rule is broken.
 
-1.  writes the project's script as `explainability.py` into the run folder, next to `script.py` (the wrapper from `swarmmed_explain.helper.wrapper_source()`) and a copy of the `swarmmed_explain` package (`copy_package`; the package is not built into the sandbox image);
-2.  runs the container with the explainability limits (below), named `swarmmedhub-explain-<run UUID>` so that **Stop** can remove it;
-3.  only if the script exited with code 0 within the time limit, copies the bundle the script wrote (`explain/`) with `swarmmed_explain.bundle.safe_copy_bundle` into a private folder: fixed file names only, no symbolic links, FIFOs or hard links, size caps, strict JSON, and every PNG decoded and re-encoded (which drops PNG text chunks);
-4.  stores the cases, panels and summaries (`ExplanationRun`, `ExplanationCase`, `ExplanationPanel`, `ExplanationSummary` in `apps/results/models.py`) and the images under `<project>/plots/explanations/<run UUID>/` in the Hub's object storage.
+The script can import `swarmmed_explain`. It provides occlusion, integrated gradients,
+gradient × input, saliency, Grad-CAM, feature ablation, permutation importance, case
+selection, rank agreement and plotting helpers. Its README
+(`swarmmed_explain/README.md`) documents the methods and has a complete example. Every
+template under `examples/` has an `explainability.py`.
 
-Reviews (`ExplanationReview`) are append-only rows; `ExplanationReader` keeps each reviewer's blinded mode per run and whether the run's model output was already shown to them. The services shared by the web interface and the CLI are in `apps/results/explanations.py`, the views in `apps/results/explain_views.py`.
+A script that raises an exception or exits with a non-zero code stores nothing. The last
+64 KiB of its output are shown on the **Results** page.
 
-## 🧠 Training Scripts (NVFlare)
+To test a script on your own machine, or to explain a model that needs a GPU, run it
+locally and import the bundle it writes:
 
-Custom training code is executed within the NVIDIA FLARE framework. This training contract is shared by SwarmMedHub and `swarmed`. We provide a `flare_adapter.py` module to simplify data access and model exchange; SwarmMedHub copies it into every job next to `training.py`, so the script can `import flare_adapter`.
+```bash
+python -m swarmmed_explain.run_local --script explainability.py \
+  --data DATA_DIR --model FL_global_model.pt --out BUNDLE_DIR
+swarmed results explain-import --user alice --project <PROJECT_UUID> --job <FLARE_JOB_UUID> --dir BUNDLE_DIR
+```
 
-### The `flare_adapter` Module
+### How the Hub runs an explainability script
 
-*   **`init_flare()`**: Initializes the FLARE client.
-*   **`get_data_filesystem(project_id)`**: Returns a virtual filesystem (`fs`) for streaming data.
-    *   **`fs.open(path)`**: Streams a file directly from S3.
-    *   **`fs.ls(path)`**: Lists files in a directory. 
-    *   **`fs.glob(pattern)`**: Navigate the dataset.
-*   **`receive_model()`**: Receives the latest global model.
-*   **`send_model(params, metrics=None, meta=None)`**: Sends updated parameters, metrics and metadata back for aggregation.
-*   **`get_pytorch_state_dict(params)`** and **`get_weights_list(params)`**: Convert received parameters for PyTorch's `load_state_dict()` and Keras' `set_weights()`.
+`results.tasks.run_results_explanation_task` builds the manifest and calls
+`data.sandbox.run_script_in_sandbox(..., run_type="explainability")`:
 
-### How the Job Is Built
+1. It writes the project's script as `explainability.py` into the run folder, next to
+   the wrapper `script.py` (from `swarmmed_explain.helper.wrapper_source()`) and a copy
+   of the `swarmmed_explain` package. The package is not built into the sandbox image.
+2. It runs the container with the explainability limits, named
+   `swarmmedhub-explain-<run UUID>` so that **Stop** can remove it.
+3. Only if the script exited with code 0 within the time limit, it copies the bundle the
+   script wrote (`explain/`) into a private folder with
+   `swarmmed_explain.bundle.safe_copy_bundle`. The copy accepts fixed file names only,
+   rejects symbolic links, FIFOs and hard links, enforces size caps and strict JSON, and
+   decodes and re-encodes every PNG, which drops PNG text chunks.
+4. It stores the cases, panels and summaries (`ExplanationRun`, `ExplanationCase`,
+   `ExplanationPanel` and `ExplanationSummary` in `apps/results/models.py`). The images
+   go to `<project>/plots/explanations/<run UUID>/` in the Hub's object storage.
 
-When training starts, SwarmMedHub builds an NVFlare job from the project's stored code, and every site runs its `training.py`:
+Reviews (`ExplanationReview`) are append-only rows. `ExplanationReader` keeps each
+reviewer's blinded mode per run and whether the run's model output was already shown to
+them. The services shared by the web interface and the CLI are in
+`apps/results/explanations.py`. The views are in `apps/results/explain_views.py`.
 
-*   **`training.py` is required.** If the stored code has none, for example while the object store is unavailable, the job is not submitted.
-*   **Rounds:** the number of rounds is read from the first `SWARM_ROUNDS = <n>` in `training.py`, and is 10 if there is none. `SWARMMEDHUB_SWARM_ROUNDS` in the environment of the process that submits the job overrides it.
-*   **Project identifier:** a call `main(project_id="default_project")`, as in the example below, is rewritten to the project's identifier, which `get_data_filesystem()` uses to find the project's data.
-*   **Aggregation weight:** report the number of local training steps with `meta={"NUM_STEPS_CURRENT_ROUND": steps}`. Each site's update is weighted by it in the average, or by 1 if it is missing.
-*   **Model persistor:** chosen from the script's imports. Jobs that import PyTorch, PyTorch Lightning, Transformers or MONAI, and also TensorFlow or Keras, use NVFlare's PyTorch persistor; other jobs use its NumPy persistor ([SwarmMed and NVIDIA FLARE](nvflare-comparison.md#division-of-responsibility)).
+## :material-school-outline: Training scripts (NVFlare) { #training-scripts-nvflare }
 
-!!! danger "Provide suitable requirements"
-    Please ensure that your training script's `requirements.txt` includes all necessary libraries used in your training script to avoid runtime errors. By default the FL server and clients run in an image that SwarmMed builds for each network from `python:3.12-slim`, its own baseline packages (including `nvflare==2.7.1` and `torch`) and the project's `requirements.txt`. If a prebuilt image is configured with `SWARMMEDHUB_FLARE_IMAGE` and `SWARMMEDHUB_FORCE_CONFIGURED_IMAGE=true`, nothing is installed from `requirements.txt` and the image must already contain every package ([Runtime backend](runtime-backend.md#nvflare-version)).
+Training code runs inside NVIDIA FLARE at every site. SwarmMedHub and `swarmed` use the
+same training contract. SwarmMed copies the `flare_adapter.py` module into every job
+next to `training.py`, so the script can `import flare_adapter`.
 
-??? example "Example Training Script"
+### `flare_adapter` module
+
+| Function | Description |
+|---|---|
+| `init_flare()` | Initializes the FLARE client. Call it first. |
+| `get_data_filesystem(project_id)` | Returns a filesystem `fs` that streams the site's data. Use it as a context manager. `fs.open(path)` streams a file from object storage, `fs.ls(path)` lists a directory, `fs.glob(pattern)` finds files. `fs.exists`, `fs.read_bytes` and `fs.read_text` are also available. |
+| `receive_model()` | Returns the latest global model, or `None` when the job has ended. |
+| `send_model(params, metrics=None, meta=None)` | Sends updated parameters, metrics and metadata back for aggregation. |
+| `get_pytorch_state_dict(params)` | Converts received parameters for PyTorch's `load_state_dict()`. |
+| `get_weights_list(params)` | Converts received parameters for Keras' `set_weights()`. |
+
+### How the job is built
+
+When training starts, SwarmMedHub builds an NVIDIA FLARE job from the project's stored
+code, and every site runs its `training.py`.
+
+| Aspect | Behaviour |
+|---|---|
+| `training.py` | Required. If the stored code has none, for example while the object store is unavailable, the job is not submitted. |
+| Rounds | `SWARMMEDHUB_SWARM_ROUNDS` in the environment of the process that submits the job, if set. Otherwise the first `SWARM_ROUNDS = <n>` in `training.py`. Otherwise 10. |
+| Project identifier | The call `main(project_id="default_project")` is rewritten to the project's identifier, which `get_data_filesystem()` uses to find the project's data. |
+| Aggregator | NVIDIA FLARE's `InTimeAccumulateWeightedAggregator`. Each site's update is weighted by `meta={"NUM_STEPS_CURRENT_ROUND": steps}`, or by 1 if that key is missing. |
+| Model selector | NVIDIA FLARE's `SimpleIntimeModelSelector` keeps the global model with the highest mean of `meta["accuracy"]` across sites ([Bring your own task](bring-your-own-task.md#best-model-selection)). |
+| Model persistor | Chosen from the imports of `training.py`. Jobs that import PyTorch, PyTorch Lightning, Transformers, MONAI, TensorFlow or Keras use the PyTorch persistor, which writes `FL_global_model.pt` and `best_FL_global_model.pt`. Other jobs use the NumPy persistor, which writes `server.npy` ([SwarmMed and NVIDIA FLARE](swarmmed-and-nvidia-flare.md#division-of-responsibility)). |
+
+!!! danger "List every package in `requirements.txt`"
+    By default the FL server and clients run in an image that SwarmMed builds for each
+    network from `python:3.12-slim`, its own baseline packages (including
+    `nvflare==2.7.1` and `torch`) and the project's `requirements.txt`. List every
+    library your training script uses there. If a prebuilt image is configured with
+    `SWARMMEDHUB_FLARE_IMAGE` and `SWARMMEDHUB_FORCE_CONFIGURED_IMAGE=true`, nothing is
+    installed from `requirements.txt`, and the image must already contain every package
+    ([Runtime backend](runtime-backend.md#nvflare-version)).
+
+    Write one `name==version` per line. Other lines, for example with spaces,
+    environment markers, URLs, options such as `--index-url`, local versions such as
+    `+cpu` or a second version condition, are ignored without a message. The baseline
+    always installs `nvflare==2.7.1`, `torch==2.10.0`, `numpy==2.4.3`, `pandas==2.3.3`
+    and `scikit-learn==1.8.0`. Do not pin these packages to other versions, or the
+    image build fails with a version conflict.
+
+The example below is `examples/pytorch/training.py`. It sends no `accuracy` in `meta`,
+so no best model is kept, and it prints no `SWARMMED_METRIC` lines. The
+[templates](templates.md) show both.
+
+??? example "Example training script"
     ```python title="training.py" linenums="1"
     import flare_adapter
     import pandas as pd
@@ -732,29 +802,53 @@ When training starts, SwarmMedHub builds an NVFlare job from the project's store
         main(project_id="default_project")
     ```
 
-## 📦 Sandbox Environment
+## :material-cube-outline: Sandbox environment { #sandbox-environment }
 
-Validation, visualization and results visualization scripts run in short-lived containers of the `swarmmedhub-sandbox` image on the separate `sandbox-dind` Docker daemon. Each container is limited to 1 CPU and 1 GB of memory, runs as an unprivileged user and is removed after at most 300 s. Explainability scripts have their own limits, read from the environment of the Celery worker: `SWARMMEDHUB_EXPLAIN_MEM_LIMIT` (default `2g`), `SWARMMEDHUB_EXPLAIN_CPUS` (default `2`) and `SWARMMEDHUB_EXPLAIN_TIMEOUT` (seconds, default `900`, at most `3000` because the data URLs in the manifest expire after an hour); invalid values fall back to the defaults with a warning. `sandbox-dind` itself is limited to 4 GB of memory in `docker-compose.yml`. Its network is isolated from the platform's internal database network (`db_network`), preventing access to the host Docker daemon proxy (`docker-proxy`), PostgreSQL, or Redis ([Security](security.md#script-sandbox)).
+Validation, visualization, results visualization and explainability scripts run in
+short-lived containers of the `swarmmedhub-sandbox` image on the separate `sandbox-dind`
+Docker daemon. Each container runs as an unprivileged user. The sandbox network is
+isolated from the platform's internal network (`db_network`), so scripts cannot reach
+the host Docker daemon proxy (`docker-proxy`), PostgreSQL or Redis
+([Security controls](security-controls.md#script-sandbox)).
 
-The execution environment (sandbox) comes pre-installed with the following libraries:
+### Resource limits
+
+| Script type | CPU | Memory | Time |
+|---|---|---|---|
+| Validation, visualization, results visualization | 1 | 1 GB | 300 s |
+| Explainability | `SWARMMEDHUB_EXPLAIN_CPUS` (default `2`, 0.5 to 16) | `SWARMMEDHUB_EXPLAIN_MEM_LIMIT` (default `2g`, 256m to 64g) | `SWARMMEDHUB_EXPLAIN_TIMEOUT` in seconds (default `900`, 60 to 3000) |
+
+* The explainability variables are read from the environment of the Celery worker.
+  Invalid values fall back to the defaults with a warning.
+* The timeout is capped at 3000 s because the data URLs in the manifest expire after an
+  hour.
+* `sandbox-dind` itself is limited to 4 GB of memory in `docker-compose.yml`. A
+  `SWARMMEDHUB_EXPLAIN_MEM_LIMIT` above about `4g` has no effect unless that limit is
+  raised too.
+
+### Installed packages
 
 | Category | Packages |
 | :--- | :--- |
-| **Data Science** | `numpy`, `pandas`, `scikit-learn`, `scipy` |
-| **Deep Learning** | `torch`, `tensorflow`, `keras`, `pytorch-lightning` |
-| **Vision & NLP** | `monai`, `transformers`, `datasets` |
-| **Plotting** | `matplotlib`, `seaborn` |
+| Data science | `numpy`, `pandas`, `scikit-learn`, `scipy` |
+| Deep learning | `torch`, `tensorflow`, `keras`, `pytorch-lightning` |
+| Vision and NLP | `monai`, `transformers`, `datasets` |
+| Plotting | `matplotlib`, `seaborn` |
 
-### Customizing the Sandbox
+The sandbox does not install the project's `requirements.txt`.
 
-**Administrators** can add packages by:
+### Customize the sandbox
 
-1.  Modifying `Dockerfile.sandbox`.
-2.  Adding packages to the `sandbox` extra in `pyproject.toml`.
-3.  Removing the existing image from the sandbox daemon, so that the next script run builds it again from `Dockerfile.sandbox`:
+Administrators can add packages:
+
+1. Edit `Dockerfile.sandbox` if you need system packages.
+2. Add the Python packages to the `sandbox` extra in `pyproject.toml`.
+3. Remove the existing image from the sandbox daemon:
 
     ```bash
     docker exec sandbox-dind docker rmi swarmmedhub-sandbox
     ```
 
-The sandbox image is built automatically the first time a script runs and is not rebuilt while it exists. The Makefile has no target for it.
+The next script run builds the image again from `Dockerfile.sandbox`. The image is built
+automatically the first time a script runs and is not rebuilt while it exists. There is
+no Makefile target for it.
