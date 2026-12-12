@@ -5,11 +5,12 @@
 
 ## 🚀 Supported Versions
 
-Security fixes are made for the following release of SwarmMed, which comprises the SwarmMedHub web interface and the `swarmed` CLI:
+Security fixes are made for the latest release of SwarmMed, which comprises the SwarmMedHub web interface and the `swarmed` CLI:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.0.0   | :white_check_mark: |
+| 1.0.6   | :white_check_mark: |
+| < 1.0.6 | :x:                |
 
 ## 📧 Reporting a Vulnerability
 
@@ -30,7 +31,7 @@ Instead, please send an email to [mediswarmcloud@gmail.com](mailto:mediswarmclou
 The security design, its controls and their known limitations are documented in three pages, which this file does not repeat:
 
 - [Threat model](docs/threat-model.md): what leaves a site during training, which adversaries are considered, who holds which keys, and what is not implemented.
-- [Security](docs/security.md): each control (TLS, encryption at rest, sandbox, access control, audit log, backups, compliance-related features) and where it falls short.
+- [Security](docs/security-controls.md): each control (TLS, encryption at rest, sandbox, access control, audit log, backups, compliance-related features) and where it falls short.
 - [Networking](docs/networking.md): the ports and connections each host needs, and how to restrict them.
 
 Limitations to be aware of before reporting, because they are documented design properties rather than undisclosed vulnerabilities:
@@ -50,7 +51,7 @@ Limitations to be aware of before reporting, because they are documented design 
 
 ## ⚖️ Compliance
 
-SwarmMed has not been assessed for compliance with HIPAA, GDPR or other regulations. The technical controls that relate to the HIPAA Security Rule and to GDPR, and their limitations, are listed in [Security](docs/security.md). Whether a deployment complies depends on the operating institution's configuration and procedures.
+SwarmMed has not been assessed for compliance with HIPAA, GDPR or other regulations. The technical controls that relate to the HIPAA Security Rule and to GDPR, and their limitations, are listed in [Security](docs/security-controls.md). Whether a deployment complies depends on the operating institution's configuration and procedures.
 
 ## 🔍 Security Scans
 

@@ -1,119 +1,161 @@
 ---
+icon: material/puzzle-outline
 title: Templates
-description: Project folders for several kinds of biomedical data, how to run them, and what was run with each.
+description: Ready-to-run project folders for six kinds of biomedical data, and how to prepare their data and run them.
 ---
 
 # Templates
 
-A template is a folder in `examples/` that works unchanged as a project's code
-directory (`swarmed project create --code-dir`). It holds what a study of one kind
-of data needs, set up for a public dataset, so that you can run SwarmMed on real
-data first and then adapt the code to your own. To write a bundle from scratch, see
-[Bring your own task](bring-your-own-task.md); the
-[code bundle reference](developer.md) documents each script's interface.
+A template is a folder in `examples/` that you can use unchanged as a project's code
+directory (`swarmed project create --code-dir`). Each one is set up for a public
+dataset, so you can run SwarmMed on real data first and then adapt the code to your
+own. This page lists the templates, what they contain and how to run them. To write a
+bundle from scratch, see [Bring your own task](bring-your-own-task.md). The
+[code bundle reference](code-bundle-reference.md) documents each script's interface.
 
-## Catalogue
+## :material-view-grid-outline: Catalogue { #catalogue }
 
-All six templates train a small PyTorch model; every run so far used CPUs only. Each was
-run to completion on 11 November 2026 in NVIDIA FLARE's simulator, with the job SwarmMed
-builds for the project, one simulated site per folder, on one host. On the same day,
-each template's `validation.py` and `visualization.py` ran in a SwarmMedHub sandbox on
-the prepared data. On 11 and 12 November 2026 each template also trained to completion
-on a SwarmMed local-test network, all sites as containers on one host, on a fresh
-installation of SwarmMed, through the CLI steps in its README; its `validation.py`,
-`visualization.py`, `results_visualization.py` and `explainability.py` ran in that Hub's
-sandbox. On 13 and 16 November 2026, with a development version of SwarmMed (changes now
-in 1.0.3), `ecg_ptbxl` also trained across three hospitals, each on its own server and
-institutional network, on public data placed at the hospitals, in the end three times
-with different seeds (see
-[its README](https://github.com/KatherLab/SwarmMed/blob/main/examples/ecg_ptbxl/README.md#what-was-run)).
-Apart from the three-hospital runs of `ecg_ptbxl`, each result below comes from one run
-with one seed and one data split; the results show that training completes with natural
-or subject-level site splits, not how well the models perform. Each README gives the
-per-site results, the run times, the environment and the caveats.
+All six templates train a small PyTorch model on CPUs. Each template's README gives the
+task, the per-site results, the run times and the limitations.
 
-| Template | Data and task | Dataset (licence) | Model | Simulator run, 11 Nov 2026 | Run on SwarmMed |
-|---|---|---|---|---|---|
-| [`tabular_heart_disease`](https://github.com/KatherLab/SwarmMed/tree/main/examples/tabular_heart_disease) | Clinical variables; coronary artery disease present or absent | [UCI Heart Disease](https://archive.ics.uci.edu/dataset/45/heart+disease), 4 hospitals (CC BY 4.0) | MLP, 545 parameters | 4 sites, 10 rounds of 10 epochs; pooled test AUROC 0.861 (95% CI 0.807-0.906) | 11 Nov 2026, local-test network, 4 sites on one host: pooled test AUROC 0.861 (0.807-0.906), the same as the simulator |
-| [`ehr_eicu_mortality`](https://github.com/KatherLab/SwarmMed/tree/main/examples/ehr_eicu_mortality) | First 24 hours of an ICU stay; in-hospital death | [eICU-CRD Demo 2.0.1](https://physionet.org/content/eicu-crd-demo/2.0.1/), 3 US regions (ODbL 1.0, share-alike: never publish the prepared files) | MLP, 1,377 parameters | 3 sites, 20 rounds of 5 epochs; pooled test AUROC 0.815 (0.681-0.930), 18 deaths among 199 test patients | 12 Nov 2026, local-test network, 3 sites on one host (second attempt): pooled test AUROC 0.815 (0.681-0.930), the same as the simulator |
-| [`ecg_ptbxl`](https://github.com/KatherLab/SwarmMed/tree/main/examples/ecg_ptbxl) | 12-lead ECG at 100 Hz; normal or abnormal | [PTB-XL 1.0.3](https://physionet.org/content/ptb-xl/1.0.3/), sites by recording site (CC BY 4.0) | 1-D CNN, 79,169 parameters | 4 sites, 5 rounds of 1 epoch; pooled test AUROC 0.922 (0.911-0.932) | 11 Nov 2026, local-test network, 4 sites on one host: pooled test AUROC 0.922 (0.910-0.932); 16 Nov 2026, 3 hospitals on separate hosts joined by a VPN, one site each, 20 rounds, three runs (seeds 0 to 2): pooled test AUROC 0.928 (SD 0.005) over the 3 sites, 0.954 (SD 0.008) on `fl-client-4` (PTB-XL's other recording sites and records without one), which none of them trained on |
-| [`multimodal_ptbxl`](https://github.com/KatherLab/SwarmMed/tree/main/examples/multimodal_ptbxl) | ECG plus age, sex, height and weight; normal or abnormal | PTB-XL 1.0.3, as above (CC BY 4.0) | 1-D CNN with a metadata branch, 79,297 parameters | 4 sites, 5 rounds of 1 epoch; pooled test AUROC 0.925 (0.915-0.935); the metadata add little | 11 Nov 2026, local-test network, 4 sites on one host: pooled test AUROC 0.925 (0.914-0.935) |
-| [`audio_heart_sounds`](https://github.com/KatherLab/SwarmMed/tree/main/examples/audio_heart_sounds) | Heart sound recordings as log-mel spectrograms; abnormal or normal | [PhysioNet/CinC Challenge 2016](https://physionet.org/content/challenge-2016/1.0.0/), 4 source databases (ODC-By 1.0) | 2-D CNN, 60,641 parameters | 4 sites, 12 rounds of 1 epoch; pooled test AUROC 0.807 (0.758-0.856), carried by one source whose label is confounded with the recording conditions; weak at source a (0.71, 0.58-0.83), near chance at b and f | 12 Nov 2026, local-test network, 4 sites on one host: pooled test AUROC 0.801 (0.752-0.851) |
-| [`eeg_sleep_staging`](https://github.com/KatherLab/SwarmMed/tree/main/examples/eeg_sleep_staging) | Two EEG channels in 30-s epochs; five sleep stages | [Sleep-EDF Expanded 1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/), 36 subjects in 4 groups of 9 (ODC-By 1.0) | 1-D CNN, 52,997 parameters | 4 sites, 10 rounds of 2 epochs; pooled test accuracy 0.754, macro-F1 0.707, Cohen's kappa 0.665 (4 test subjects) | 12 Nov 2026, local-test network, 4 sites on one host: pooled accuracy 0.751, macro-F1 0.705, kappa 0.661 |
+| Template | Data and task | Dataset (licence) | Model | Tested |
+|---|---|---|---|---|
+| [`tabular_heart_disease`](https://github.com/KatherLab/SwarmMed/tree/main/examples/tabular_heart_disease) | Clinical variables. Coronary artery disease present or absent | [UCI Heart Disease](https://archive.ics.uci.edu/dataset/45/heart+disease), 4 hospitals (CC BY 4.0) | MLP, 545 parameters | Simulator, local test network |
+| [`ehr_eicu_mortality`](https://github.com/KatherLab/SwarmMed/tree/main/examples/ehr_eicu_mortality) | First 24 hours of an ICU stay. In-hospital death | [eICU-CRD Demo 2.0.1](https://physionet.org/content/eicu-crd-demo/2.0.1/), 3 US regions (ODbL 1.0) | MLP, 1,377 parameters | Simulator, local test network |
+| [`ecg_ptbxl`](https://github.com/KatherLab/SwarmMed/tree/main/examples/ecg_ptbxl) | 12-lead ECG at 100 Hz. Normal or abnormal | [PTB-XL 1.0.3](https://physionet.org/content/ptb-xl/1.0.3/), sites by recording site (CC BY 4.0) | 1-D CNN, 79,169 parameters | Simulator, local test network, [three hospitals](deployment-across-three-hospitals.md) |
+| [`multimodal_ptbxl`](https://github.com/KatherLab/SwarmMed/tree/main/examples/multimodal_ptbxl) | ECG plus age, sex, height and weight. Normal or abnormal | PTB-XL 1.0.3, as above (CC BY 4.0) | 1-D CNN with a metadata branch, 79,297 parameters | Simulator, local test network |
+| [`audio_heart_sounds`](https://github.com/KatherLab/SwarmMed/tree/main/examples/audio_heart_sounds) | Heart sound recordings as log-mel spectrograms. Abnormal or normal | [PhysioNet/CinC Challenge 2016](https://physionet.org/content/challenge-2016/1.0.0/), 4 source databases (ODC-By 1.0) | 2-D CNN, 60,641 parameters | Simulator, local test network |
+| [`eeg_sleep_staging`](https://github.com/KatherLab/SwarmMed/tree/main/examples/eeg_sleep_staging) | Two EEG channels in 30-s epochs. Five sleep stages | [Sleep-EDF Expanded 1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/), 36 subjects in 4 groups of 9 (ODC-By 1.0) | 1-D CNN, 52,997 parameters | Simulator, local test network |
 
-The [`examples/` catalogue](https://github.com/KatherLab/SwarmMed/tree/main/examples)
-also lists the framework examples and the breast MRI site scripts:
+**Tested** means the template trained to completion in these settings:
 
-* **Framework examples** (`pytorch`, `pytorch-lightning`, `tensorflow`, `keras`,
-  `scikit-learn`, `huggingface`, `monai`): a `training.py` and a `res_viz.py` each,
-  for synthetic data. Only the PyTorch example has been run with SwarmMed, in the
-  [scalability benchmark](scalability.md); the others are provided but not validated.
-* **`breast_mri`**: the site scripts (data checks, data plots, an example training
-  script and a results plot) of the [breast MRI worked example](reproduce.md). They
-  are not a template: they have to be renamed before use, and the worked example was
-  trained with `experiments/duke_mst_cli/training.py`.
+* **Simulator:** NVIDIA FLARE's simulator with the job SwarmMed builds for the project,
+  one simulated site per data folder, on one host.
+* **Local test network:** a SwarmMed local test network on a fresh installation, all
+  sites as containers on one host, driven through the CLI commands in the README. All
+  sandbox scripts (`validation.py`, `visualization.py`, `results_visualization.py` and
+  `explainability.py`) ran in that Hub's sandbox.
+* **Three hospitals:** `ecg_ptbxl` also trained across three hospitals, each on its own
+  server and institutional network, three times with different seeds. See
+  [its README](https://github.com/KatherLab/SwarmMed/blob/main/examples/ecg_ptbxl/README.md#what-was-run)
+  and [Deployment across three hospitals](deployment-across-three-hospitals.md).
 
-## What a template contains
+!!! note "What the results show"
+    Apart from the three-hospital runs, each result comes from one run with one seed
+    and one data split. The runs show that training completes with natural or
+    subject-level site splits. They do not measure how well the models perform. The
+    `audio_heart_sounds` result is driven by one source whose label is confounded with
+    the recording conditions. See the template's README.
+
+!!! warning "eICU licence"
+    The eICU-CRD Demo is licensed under ODbL 1.0, which is share-alike. Never publish
+    the prepared files.
+
+### Framework examples
+
+The [`examples/` folder](https://github.com/KatherLab/SwarmMed/tree/main/examples)
+also holds framework examples: `pytorch`, `pytorch-lightning`, `tensorflow`, `keras`,
+`scikit-learn`, `huggingface` and `monai`. Each has a `training.py` and a `res_viz.py`
+for synthetic data.
+
+!!! warning
+    Only the PyTorch example has been run end to end with SwarmMed, in the
+    [scalability benchmark](scalability-benchmark.md). The others are provided but not
+    validated.
+
+`examples/breast_mri` holds the site scripts of the
+[breast MRI worked example](breast-mri-worked-example.md) (data checks, data plots, an
+example training script and a results plot). It is not a template. Rename the scripts
+before use. The worked example itself was trained with
+`experiments/duke_mst_cli/training.py`.
+
+## :material-folder-outline: What a template contains { #what-a-template-contains }
 
 | File | Role |
 |---|---|
-| `training.py` | Required. The training loop through `flare_adapter`: receives the global model, scores it on the site's validation split, trains it on the site's training split and sends the weights back. Uses only packages of the runtime image (numpy, pandas, scikit-learn, scipy, torch). |
+| `training.py` | Required. The training loop through `flare_adapter`. It receives the global model, scores it on the site's validation split, trains it on the site's training split and sends the weights back. Uses only packages of the runtime image (numpy, pandas, scikit-learn, scipy, torch). |
 | `requirements.txt` | The packages `training.py` needs, pinned to the runtime image's versions. |
 | `validation.py` | Data checks, run in the Hub's sandbox. |
 | `visualization.py` | Up to four data plots, run in the sandbox. |
 | `results_visualization.py` | Up to four result plots, run in the sandbox. |
 | `explainability.py` | Per-case explanations, reviewed on the **Results** page ([Explainability](explainability.md)). |
-| `prepare_data.py` | Run at a site before import: downloads the public dataset if asked and converts it into the layout below. Needs only numpy, pandas, scipy and the standard library. |
-| `evaluate.py` | Run at a site: scores a saved global model on the site's test split. |
+| `prepare_data.py` | Run at a site before import. Downloads the public dataset if asked and converts it into the [data layout](#data-layout). Needs only numpy, pandas, scipy and the standard library. |
+| `evaluate.py` | Run at a site. Scores a saved global model on the site's test split. |
 | `README.md` | Task, dataset (citation, licence, URL), model, data layout, how to run it, what was run with what result, and limitations. |
 
-`--code-dir` uploads `prepare_data.py`, `evaluate.py` and the README as training
-code too; the platform does not use them. Keep prepared data outside the template
-folder, because every file in it is uploaded.
+`--code-dir` uploads `prepare_data.py`, `evaluate.py` and the README as training code
+too. The platform ignores them.
 
-## Data layout
+!!! warning
+    Keep prepared data outside the template folder. Every file in that folder is
+    uploaded as code.
 
-A project's registered data holds either:
+## :material-database-cog-outline: Prepare the data { #prepare-the-data }
 
-* **one site's files at the root** (`train.npz`, `val.npz`, `test.npz`,
-  `site_info.json`): a real deployment, in which each site registers only its own
-  data; or
-* **one folder per FLARE site name** (`fl-client-1/`, `fl-client-2/`, ...): each
-  client reads only the folder named after it, so that a local-test network on one
-  host gives each simulated site its own share.
+Run `prepare_data.py` at each site before you import data. It needs Python 3.11 or
+later with numpy, pandas and scipy.
+
+| Option | Meaning |
+|---|---|
+| `--download` | Download the public dataset into `--raw-dir` first. |
+| `--raw-dir DIR` | Folder with the raw dataset. |
+| `--out DIR` | Output folder. |
+| `--layout local-test` | Default. Write one `fl-client-k/` folder per site, for a local test network. |
+| `--layout single --site-index K` | Write only site K's files, for a real deployment. |
+
+Some templates have extra options, for example `--seed`, `--num-sites` or `--workers`.
+Run `python examples/<template>/prepare_data.py --help` or see the README.
+
+```bash
+# all sites, for a local test network
+python examples/tabular_heart_disease/prepare_data.py --download \
+  --raw-dir tmp/heart_disease/raw --out tmp/heart_disease/local-test
+
+# one site, for a real deployment
+python examples/tabular_heart_disease/prepare_data.py \
+  --raw-dir tmp/heart_disease/raw --out tmp/heart_disease/site-2 \
+  --layout single --site-index 2
+```
+
+## :material-folder-table-outline: Data layout { #data-layout }
+
+A project's registered data uses one of two layouts:
+
+* **One site's files at the root** (`train.npz`, `val.npz`, `test.npz`,
+  `site_info.json`). Use this in a real deployment, where each site registers only its
+  own data.
+* **One folder per FLARE site name** (`fl-client-1/`, `fl-client-2/`, ...). Each client
+  reads only the folder named after it. Use this on a local test network, where all
+  simulated sites see the same project data.
 
 `training.py` takes the site name from NVIDIA FLARE (`nvflare.client.get_site_name()`,
-falling back to `SWARMMED_SITE_NAME`), reads the keys that start with `<site>/`, falls
-back to files at the root, and stops with an error that lists the folders it found
-when neither exists. `prepare_data.py --layout local-test` writes the `fl-client-k/`
-folders; `--layout single --site-index k` writes one site's files. `site_info.json`
-records the source, the counts, the label map and the preprocessing.
+with `SWARMMED_SITE_NAME` as fallback). It reads the keys that start with `<site>/` and
+falls back to files at the root. If neither exists, it stops with an error that lists
+the folders it found. `site_info.json` records the source, the counts, the label map
+and the preprocessing.
 
-## Metrics in the logs
+## :material-chart-line: Metrics in the logs { #metrics-in-the-logs }
 
-Each round, every site scores the global model it received on its validation split
-before it trains, sends these metrics with its weights, and prints one line, so that a
-run's learning curve can be read from the client logs:
+In each round, every site scores the global model it received on its validation split
+before it trains. It sends these metrics with its weights and prints one line. You can
+read a run's learning curve from the client logs:
 
 ```text
 SWARMMED_METRIC site=fl-client-1 round=9 split=val auroc=0.9329 auprc=0.9333 accuracy=0.8525 ...
 ```
 
-## Running a template
+## :material-play-circle-outline: Run a template { #run-a-template }
 
-Each README gives the exact commands. The common shape, with the tabular template:
+Each README gives the exact commands. The examples below use the tabular template.
 
 ### Command line
 
-The CLI runs in the application container, where the repository is `/app`, so the
-code and the data must lie inside the repository; its `tmp/` folder is ignored by git.
-Run the commands from the repository root ([CLI](cli.md)). `prepare_data.py` needs
-Python 3.11 or later with numpy, pandas and scipy.
+When the CLI runs in the application container (the usual case), the repository is
+`/app`, so the code and the data must lie inside the repository. Its `tmp/` folder is
+ignored by git. Run the commands from the repository root
+([CLI](cli.md#running-the-cli)).
 
 ```bash
-python examples/tabular_heart_disease/prepare_data.py --download \
-  --raw-dir tmp/heart_disease/raw --out tmp/heart_disease/local-test
-
 swarmed project create --user alice --title "Heart disease" \
   --code-dir examples/tabular_heart_disease
 swarmed data import --user alice --project <PROJECT_UUID> tmp/heart_disease/local-test/fl-client-*
@@ -130,37 +172,38 @@ swarmed network stop   --user alice <NETWORK_UUID> --wait
 ```
 
 * Import the `fl-client-k` folders themselves and do not use `--dest`. Each folder is
-  stored under its own name (`fl-client-1/train.npz`, ...), which is where the
-  clients look. Importing their parent folder, or giving `--dest`, puts a prefix in
-  front of every key (`local-test/fl-client-1/train.npz`), and the clients find no
-  data.
-* For one site's data, import the files themselves
-  (`tmp/heart_disease/site-2/*`); they are stored at the data root.
-* `results explanations` lists the explained cases and their reviews.
+  stored under its own name (`fl-client-1/train.npz`), which is where the clients look.
+* Do not import their parent folder. That puts a prefix in front of every key
+  (`local-test/fl-client-1/train.npz`), and the clients find no data.
+* For one site's data, import the files themselves (`tmp/heart_disease/site-2/*`). They
+  are stored at the data root.
+* `swarmed results explanations` lists the explained cases and their reviews.
 
 ### Web interface
 
 1. **New project:** under **Training Code**, choose **Select individual files** and
    select the template's `training.py`. Put `requirements.txt`, `validation.py`,
    `visualization.py`, `results_visualization.py` and `explainability.py` into their
-   own fields (**Requirements File**, **Data Validation Script**, and so on).
-   **Select project folder** drops the selected folder's own name, so the template's
-   `training.py` is stored at the root, but it uploads only the `.py` files and
-   stores all of them as training code: the other scripts and `requirements.txt`
-   still have to go into their own fields. The Hub refuses training code that has no
-   `training.py` at its root.
-2. **Data**, **Import Data**: with **Destination folder** (root), select one
+   own fields (**Requirements File**, **Data Validation Script** and so on). The Hub
+   refuses training code without a `training.py` at its root.
+2. **Data** > **Import Data:** leave **Destination folder** at the root and select one
    `fl-client-k` folder at a time. The page stores the files below the folder's name
    (`fl-client-1/train.npz`), as the clients expect.
 3. On the **Data** page, run the validation and the visualization.
-4. Create a network with **Test in local environment**, start it, and start the
-   training. Such a network has two clients, `fl-client-1` and `fl-client-2`, so only
-   the first two folders are used; for every site, create the network with the CLI's
-   `--clients`.
-5. On the **Results** page, select the job, click **Run Visualization**, and click
+4. Create a network with **Test in local environment**, start it and start the training.
+5. On the **Results** page, select the job, click **Run Visualization**, then click
    **Run Explainability** in the **Explainability** section.
 
-For one site's data in a real deployment, the files must lie at the data root or in
-a folder named after the site's name in the network. The web import always keeps the
-folder's name, so either name the folder after the site or import the files with the
-CLI.
+!!! note
+    **Select project folder** uploads only the `.py` files and stores all of them as
+    training code. You still have to put the other scripts and `requirements.txt` into
+    their own fields.
+
+!!! note
+    A network created with **Test in local environment** has two clients, `fl-client-1`
+    and `fl-client-2`, so only the first two folders are used. To use every site, create
+    the network with the CLI's `--clients`.
+
+For one site's data in a real deployment, the files must lie at the data root or in a
+folder named after the site's name in the network. The web import always keeps the
+folder's name. Either name the folder after the site or import the files with the CLI.

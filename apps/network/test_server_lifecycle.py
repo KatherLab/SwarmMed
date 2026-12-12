@@ -122,7 +122,7 @@ class StartRefusalCLITests(RuntimeFixture, TestCase):
         self.assertIn(
             f"{self.CONDITION}: this Hub uses the FL server at 192.0.2.10, which "
             "another site started; see 'When the Hub that ran the server comes "
-            "back' in docs/failover.md.",
+            "back' in docs/server-failover.md.",
             error,
         )
 

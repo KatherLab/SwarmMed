@@ -13,9 +13,9 @@ OVERLAY_LOG := tmp/overlay_watcher.log
 
 .DEFAULT_GOAL := help
 
-.PHONY: help check-uv install-python install deinstall deinstall-docker env env-setup setup-pgbouncer generate-certs setup start stop restart docs-install docs-serve docs-build venv compose-build compose-up compose-down compose-down-v logs sandbox-build sandbox-up sandbox-down restart-debug migrate shell test superuser overlay overlay-stop tailscale
+.PHONY: help check-uv install-python install deinstall deinstall-docker env env-setup setup-pgbouncer generate-certs setup start stop restart docs-install docs-serve docs-build venv compose-build compose-up compose-down compose-down-v logs restart-debug migrate shell superuser overlay overlay-stop tailscale
 
-MAIN_TARGETS := start stop restart logs overlay migrate shell test superuser docs-serve docs-build venv deinstall env
+MAIN_TARGETS := start stop restart logs overlay migrate shell superuser docs-serve docs-build venv deinstall env
 
 help: ## Show available targets
 	@echo "✨ Main targets:"
@@ -153,9 +153,9 @@ compose-down-v: ## Stop services and remove the attached volumes
 	@echo "🧼 Removing services and attached volumes"
 	@docker compose down -v
 
-restart-debug: ## Restart the Celery worker service
-	@echo "⚡ Restarting Celery worker and MedSwarmHub for debug purposes"
-	@docker restart celery_worker medswarmhub
+restart-debug: ## Restart the Celery worker and app containers
+	@echo "⚡ Restarting the Celery worker and SwarmMedHub app containers for debug purposes"
+	@docker restart celery_worker swarmmedhub
 
 migrate: ## Run Django migrations inside the app container
 	@echo "🧱 Applying Django migrations"

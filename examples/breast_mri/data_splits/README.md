@@ -2,7 +2,7 @@
 
 This folder holds the patient-level split of the Duke breast MRI cohort used in
 the worked example of the SwarmMed protocol ([Reproducing the worked
-example](../../../docs/reproduce.md)). It contains no images.
+example](../../../docs/breast-mri-worked-example.md)). It contains no images.
 
 ## Source data and licence
 

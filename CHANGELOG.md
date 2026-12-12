@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `swarmed --json` now also prints usage errors (missing or invalid arguments)
+  as JSON. Before, they were printed as text, because the CLI only looked for
+  `--json` when it was given an explicit argument list.
+- The explain helper (`swarmmed_explain`) also finds the best model under the
+  name the persistor writes, `best_FL_global_model.pt`.
+- `make restart-debug` restarted a container named `medswarmhub` that does not
+  exist. It now restarts `celery_worker` and `swarmmedhub`.
+- `make help` and the Makefile's `.PHONY` list no longer name the `test`,
+  `sandbox-build`, `sandbox-up` and `sandbox-down` targets, which had no rules.
+
+### Documentation
+
+- The documentation is reorganized into tabs that follow a project from start
+  to finish: Concepts, Set up, Build a task, Run a study, Operate, Security and
+  Reference. Each tab has an overview page.
+- Pages renamed: `usage.md` to `web-interface.md`, `failover.md` to
+  `server-failover.md`, `reproduce.md` to `breast-mri-worked-example.md`,
+  `developer.md` to `code-bundle-reference.md`, `contribution.md` to
+  `contributing.md`, `os-support.md` to `operating-systems.md`, `scalability.md`
+  to `scalability-benchmark.md`, `security.md` to `security-controls.md` and
+  `nvflare-comparison.md` to `swarmmed-and-nvidia-flare.md`. `security.md` is
+  now the Security overview. Links in the code, the READMEs and this changelog
+  point to the new names.
+- New pages: a troubleshooting guide, a report of the deployment across three
+  hospitals, and the tab overview pages. The home page embeds a video
+  walkthrough of a complete study in the web interface.
+- All pages were checked against the code and corrected where they differed.
+- The documentation build now warns about broken anchors.
+- `.env.template`: the comment on `SWARMMEDHUB_HOSTNAME` describes what happens
+  when it is left empty.
+
 ## [1.0.6] - 2026-11-25
 
 ### Changed
@@ -12,7 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `swarmed training checkpoints` and `swarmed training resume` work at any
   training site, the standby included, whether or not the site's Hub holds a
   record of the interrupted job
-  ([Server failover](docs/failover.md#resuming-the-run)). They find the job by
+  ([Server failover](docs/server-failover.md#resuming-the-run)). They find the job by
   this Hub's record, else by the job's folder in the network's workspace, else by
   the job that a checkpoint given with `--checkpoint` names. A copied round-start
   checkpoint names its own job and round, also one written by 1.0.3 to 1.0.5, so
@@ -34,7 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the record IDs that `training list` shows differ from Hub to Hub.
 - Every job records the run's total number of rounds in each site's app
   (`config/swarmmed_run.json`), and its round-start checkpoints hold it too
-  ([Server failover](docs/failover.md#what-swarmmed-provides)).
+  ([Server failover](docs/server-failover.md#what-swarmmed-provides)).
   `swarmed training resume` takes the total from `--rounds`, else from the job's
   own files at this Hub, else from the checkpoint, and says where it took it
   from. It no longer takes a record's total or this Hub's
@@ -48,7 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `swarmed training resume` refuses while the network's current FL server runs
   any other job, not only the interrupted one, so that a run resumed at one site
   is not resumed again at another; `--force` skips the check, as its help now
-  says ([Server failover](docs/failover.md#resuming-the-run)).
+  says ([Server failover](docs/server-failover.md#resuming-the-run)).
 - A site's Hub records the jobs that its own FL client runs from the logs of the
   FL containers it started for the network, which carry the label
   `swarmmedhub.network_id`, also when it does not find the address it was
@@ -61,7 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   job is recorded only in its own network.
 - Every FL server that SwarmMed starts, a restarted one or a standby, begins with
   a new FLARE job store
-  ([Server failover](docs/failover.md#what-happens-when-the-server-is-lost)).
+  ([Server failover](docs/server-failover.md#what-happens-when-the-server-is-lost)).
   Earlier versions kept the store in the server kit's `.nvflare_persist` folder
   only where the Hub's worker saw the checkout at the host's path, which a
   standard installation does not; that folder is no longer used and can be
@@ -72,7 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   switched to a server that another site started, and outside client-only mode
   no FL client either: the network then shows `ERROR`, and its log says why and
   points to the failover guide's return to the coordinating server
-  ([Server failover](docs/failover.md#when-the-hub-that-ran-the-server-comes-back)).
+  ([Server failover](docs/server-failover.md#when-the-hub-that-ran-the-server-comes-back)).
   While the Hub is switched, `network start --wait` names the server the Hub
   uses as a possible cause. `swarmed network failover --start-server` and starts
   in client-only mode are not held back. At a Hub whose own FL clients still
@@ -80,7 +115,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and refuses `training start` and `resume` until `swarmed network failover`
   restarts its clients, which the guide says to do only once the run has
   finished.
-- [Server failover](docs/failover.md#testing-status) describes the failover
+- [Server failover](docs/server-failover.md#testing-status) describes the failover
   rehearsed on 23 November 2026 with SwarmMed 1.0.5 on two lab machines in one
   institution: during round 3 of a 40-round run of the ECG template on CPU, the
   server was moved to the standby, the run was resumed at round 3 with one round
@@ -98,7 +133,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Networking](docs/networking.md#validation-status) lists the machines' own
   addresses, without an overlay, as used in both rehearsals within one
   institution.
-- [Server failover](docs/failover.md#resuming-the-run) says what to do when a race
+- [Server failover](docs/server-failover.md#resuming-the-run) says what to do when a race
   in NVIDIA FLARE 2.7.1's swarm client controller ends a resumed job, and that
   the `--wait` options of `swarmed network failover` and `swarmed network start`
   can return before the new server has started and before the sites have joined
@@ -108,7 +143,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [CLI guide](docs/cli.md#7-start-and-watch-training) names the error lines that
   a stop leaves, which are expected, and says that Hubs can record the end of
   the same job differently.
-- [Server failover](docs/failover.md#before-a-study-choose-the-standby-site) asks
+- [Server failover](docs/server-failover.md#before-a-study-choose-the-standby-site) asks
   for `SWARMMEDHUB_LOCAL_PARTICIPANT` for both `app` and `celery_worker` at the
   standby and every training site, for the coordinating server's image settings
   at the standby, and for a check during the first run that the standby lists the
@@ -123,7 +158,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   presented as alternatives; they are not. The client-only example, and the
   usage guide, set the site's name for the `app` service too, so that the
   import's warning about another site's kit applies.
-- [Security](docs/security.md#script-sandbox) and
+- [Security](docs/security-controls.md#script-sandbox) and
   [Installation](docs/installation.md#software-and-network-access) say that the
   privileged script sandbox, `sandbox-dind`, can load modules into the host's
   kernel, and that its Docker daemon tries to load `bridge` and `br_netfilter`
@@ -146,7 +181,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   such as `/root`. This affected `swarmed network start`, `network failover` and
   `network failover --start-server`: for clients since 1.0.1, and for the server
   since 1.0.4 when `SWARMMEDHUB_FLARE_ADMIN_TIMEOUT` is set. The worker no longer
-  has to run as root ([Server failover](docs/failover.md#testing-status)).
+  has to run as root ([Server failover](docs/server-failover.md#testing-status)).
 - A network imported with `swarmed network import`, which runs as root, could
   not be started, switched to another FL server or used as the standby with the
   default Celery worker, which runs as `appuser`: the import left the network's
@@ -203,7 +238,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer replaces its own total with one that another Hub reports. Records
   written by earlier versions keep their numbers.
 - The job monitor runs one pass at a time
-  ([Server failover](docs/failover.md#when-a-site-drops-out)). Passes that took
+  ([Server failover](docs/server-failover.md#when-a-site-drops-out)). Passes that took
   longer than the minute between them, for example while an FL server was down,
   overlapped and could upload a finished job's results twice.
 - `swarmed network status`, the Network page and the status that a Hub sends to
@@ -232,15 +267,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `switched` as `false` at every Hub, and the switch log no longer calls the
   coordinating site's own server a standby or says that it switched from an
   address to the same address. The switch record is kept
-  ([Server failover](docs/failover.md#returning-to-the-coordinating-server)).
-- `docs/failover.md` said that a restarted FL server marks the interrupted job
+  ([Server failover](docs/server-failover.md#returning-to-the-coordinating-server)).
+- `docs/server-failover.md` said that a restarted FL server marks the interrupted job
   as abandoned. A server that SwarmMed starts has a new job store and does not
   list the job; only a server container brought back by hand with its old store
   marks it. The guide now says to start a server again only with SwarmMed's
   commands, since after a bare `docker restart` NVIDIA FLARE refuses to start.
   `docs/runtime-backend.md` said that SwarmMed mounts FLARE's state directory
   for every server.
-- `docs/failover.md` said that any training site can resume a run. With 1.0.5
+- `docs/server-failover.md` said that any training site can resume a run. With 1.0.5
   only a site whose Hub held a record of the job could, which a Hub that did not
   find its provisioned address among its own never had; with 1.0.6 any training
   site can. It also said that the resume gives the admin session 20 s to log in
@@ -253,7 +288,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recognises its own address. That holds for the Network page;
   `swarmed network status` reads the log of the network's FL server container at
   the Hub while that container runs.
-- `docs/networking.md`, `docs/threat-model.md` and `docs/security.md` said that
+- `docs/networking.md`, `docs/threat-model.md` and `docs/security-controls.md` said that
   the generated web certificate names only `localhost` and `127.0.0.1`. Since
   1.0.1 it also names `swarmmedhub`, `host.docker.internal` and `172.17.0.1`; it
   names no site's address.
@@ -261,7 +296,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - The [threat model](docs/threat-model.md#what-job-code-can-reach-at-a-site) and
-  the [security page](docs/security.md#fl-runtime-containers) state what job code
+  the [security page](docs/security-controls.md#fl-runtime-containers) state what job code
   can reach in an FL container of a standard installation, which 1.0.6 does not
   change: every volume of the Hub's application container, including its `.env`
   and `.secrets/` and every network's kits and keys at that Hub, as root; the
@@ -296,7 +331,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   says that the private keys have mode 644 at every Hub that holds the network,
   the importing sites included, and that the files in `workspaces/` belong to
   user ID 1000 on the host. It and the
-  [operating systems](docs/os-support.md#container-runtime-features-across-operating-systems)
+  [operating systems](docs/operating-systems.md#container-runtime-features-across-operating-systems)
   page no longer say that the FL client's internal listener binds to
   `localhost`: with NVIDIA FLARE 2.7.1 it accepts connections on all IPv4
   addresses, with host networking the host's, as the networking guide and the
@@ -355,7 +390,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the Hub's admin session, which submits and monitors jobs, tries for the network,
   in order (`fl_server.admin_session_hosts`). After a server switch that is the
   recorded server alone, except at the standby that started it.
-- [Server failover](docs/failover.md#restarting-the-server-where-it-ran) now
+- [Server failover](docs/server-failover.md#restarting-the-server-where-it-ran) now
   describes the simplest recovery first: when the FL server's process or container
   has stopped but its host and the host's network are fine, stop and start the
   network at the coordinating Hub the same way as it was started, with the same
@@ -511,10 +546,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   zeros, such as `010.0.0.1`, which the C library reads as octal and so not as
   `10.0.0.1`, and digits that are not ASCII. It now refuses both, as it does for a
   new network's server address.
-- `docs/failover.md` said that after a switch the Hub's job submission and status
+- `docs/server-failover.md` said that after a switch the Hub's job submission and status
   polling use the new address; in 1.0.3 and 1.0.4 they tried a local server of the
   network first. It now describes the admin session as it is.
-- `docs/failover.md` now says that the standby needs the network's whole startup
+- `docs/server-failover.md` now says that the standby needs the network's whole startup
   package, since a Hub that imported only its own site's kit cannot start the
   server, and that `swarmed training resume` leaves an interrupted job that has
   already ended as it is (`swarmed network stop` marks it as stopped) instead of
@@ -529,7 +564,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A warning in SwarmMedHub and the CLI when a running training job has stalled
-  ([Server failover](docs/failover.md#when-a-site-drops-out)). The job monitor
+  ([Server failover](docs/server-failover.md#when-a-site-drops-out)). The job monitor
   flags a running job when the FL server reports a site as dropped out (its
   training job as missing in reports that span a minute, or its FL client as dead
   or disconnected) and the site has not taken part in the job since, which only
@@ -565,7 +600,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `make env` drops variables that `.env.template` does not list. It applies from
   the next start of the server. Start the server the same way as before, or it
   can come back in another image with other time limits
-  ([Server failover](docs/failover.md#resuming-over-a-slow-link)).
+  ([Server failover](docs/server-failover.md#resuming-over-a-slow-link)).
 - `SWARMMEDHUB_SWARM_START_TASK_TIMEOUT` (whole seconds) sets how long the FL
   server waits for the starting site to start the swarm workflow
   (`start_task_timeout`, 10 s in NVIDIA FLARE 2.7.1). Like the other time limits,
@@ -598,7 +633,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   learn task has started, and in a test across three hospitals the starting
   site's first report arrived 0.26 s before FLARE's default first check, 2 s after
   the start.
-- `docs/nvflare-comparison.md` lists `SWARMMEDHUB_SWARM_START_TASK_TIMEOUT` and
+- `docs/swarmmed-and-nvidia-flare.md` lists `SWARMMEDHUB_SWARM_START_TASK_TIMEOUT` and
   `SWARMMEDHUB_FLARE_ADMIN_TIMEOUT` with the other time limits and states that the
   defaults of the workflow's deadlines come from the NVIDIA FLARE build in the
   image the FL server runs in: 360 000 s (100 h) for the status-report and
@@ -632,7 +667,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SWARMMEDHUB_SWARM_START_TASK_TIMEOUT` is set; for the deployment, set
   `SWARMMEDHUB_FLARE_ADMIN_TIMEOUT` and restart the server, with the settings it
   was started with, before resuming
-  ([Server failover](docs/failover.md#resuming-over-a-slow-link)).
+  ([Server failover](docs/server-failover.md#resuming-over-a-slow-link)).
 - A time limit set to NVIDIA FLARE 2.7.1's default
   (`SWARMMEDHUB_SWARM_MAX_STATUS_REPORT_INTERVAL=90` or
   `SWARMMEDHUB_SWARM_PROGRESS_TIMEOUT=3600`) did not reach the job: FLARE's job
@@ -693,7 +728,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A standby FL server and resuming an interrupted run ([Server failover](docs/failover.md)).
+- A standby FL server and resuming an interrupted run ([Server failover](docs/server-failover.md)).
   `swarmed network failover --server-host IPV4_ADDRESS [--start-server]`
   switches a Hub's FL clients and admin connection to another server and, at
   the standby site, starts the server from the server kit in the site's startup
@@ -818,7 +853,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project had no results visualization script or no job was selected.
 - The Results page inserts the visualization status as text, not as HTML.
 - The README said that sandbox scripts can reach the Docker socket proxy; they
-  cannot, nor PostgreSQL or Redis. `docs/security.md` now says that they can reach
+  cannot, nor PostgreSQL or Redis. `docs/security-controls.md` now says that they can reach
   the internet while they run.
 - `make env`, and so `make start` and `make restart`, failed with a traceback when
   no answer could be read (no terminal, closed input). It now keeps the existing
@@ -843,10 +878,10 @@ the text of the privacy page.
 
 ### Changed
 
-- `docs/reproduce.md` describes the matched baselines, the FedProx run and the
+- `docs/breast-mri-worked-example.md` describes the matched baselines, the FedProx run and the
   new report, and that the Duke split files are published.
-- `docs/os-support.md` states which operating systems have been tested.
-- `docs/nvflare-comparison.md`: how the sandboxed site scripts read a site's data.
+- `docs/operating-systems.md` states which operating systems have been tested.
+- `docs/swarmmed-and-nvidia-flare.md`: how the sandboxed site scripts read a site's data.
 - `CITATION.cff`: version, release date, affiliations, abstract and message.
 
 ### Fixed

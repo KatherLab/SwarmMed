@@ -4,7 +4,7 @@ The three-site breast-MRI example of the paper: MediSwarm's MST model trained as
 swarm on an IID three-site split of the Duke cohort and evaluated on the Duke test
 split and the ODELIA test splits. The full recipe, with the exact image, settings,
 commands and what cannot be reproduced from public artefacts, is in
-[`docs/reproduce.md`](../../docs/reproduce.md). This page is the short version.
+[`docs/breast-mri-worked-example.md`](../../docs/breast-mri-worked-example.md). This page is the short version.
 
 Create the project from this directory on the coordinating Hub. On a Hub host the
 `swarmed` CLI runs inside the app container, where the repository is mounted at
@@ -44,7 +44,7 @@ SWARMMEDHUB_MST_EXPORT_PREDICTIONS=false
 
 These variables must reach the process that starts the client. `swarmed network
 start` and the web interface hand the start to the Hub's Celery worker, which does
-not see variables given on the command line; `docs/reproduce.md` shows how the
+not see variables given on the command line; `docs/breast-mri-worked-example.md` shows how the
 recorded runs started the server and the clients. The CLI runtime also accepts the
 older MediSwarm aliases `DATADIR` and `SCRATCHDIR`; they are normalized to
 `DATA_DIR` and `SCRATCH_DIR`.
@@ -117,4 +117,4 @@ the matched single-site and centralised baselines from `train_local_baseline.sh`
 the statistics from `build_matched_baseline_report.py` (swarm against the matched
 baselines, and the single runs), `build_delong_report.py`,
 `build_results_summary.py` and `build_nodec_analysis.py`, and the negative
-control's site copies from `make_scrambled_labels.py`; see `docs/reproduce.md`.
+control's site copies from `make_scrambled_labels.py`; see `docs/breast-mri-worked-example.md`.

@@ -53,6 +53,9 @@ MODEL_EXTENSIONS = (
 )
 GLOBAL_MODEL_FILENAMES = (
     "FL_global_model.pt",
+    # The best model NVIDIA FLARE's PyTorch persistor writes.
+    "best_FL_global_model.pt",
+    # Older name, kept so that existing result folders still resolve.
     "best_FL_model.pt",
     "global_model.pt",
     "FL_model.pt",

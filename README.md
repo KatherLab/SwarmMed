@@ -1,13 +1,18 @@
 # 🏥 SwarmMed
 
+[![Documentation](https://img.shields.io/badge/docs-swarmmed.readthedocs.io-blue)](https://swarmmed.readthedocs.io/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24519319.svg)](https://doi.org/10.5281/zenodo.24519319)
+
+**Documentation:** <https://swarmmed.readthedocs.io/> · **Archived release:** v1.0.6 on Zenodo, [10.5281/zenodo.24519319](https://doi.org/10.5281/zenodo.24519319) (all versions: [10.5281/zenodo.23976140](https://doi.org/10.5281/zenodo.23976140))
+
 > [!WARNING]
 > **Research Use Only:** This software is intended for research purposes only and is **not** a medical device. It has not been cleared or approved by any regulatory authority (e.g., FDA, EMA) for clinical use. The developers and contributors take no responsibility or liability for any clinical decisions made based on results obtained from this software.
 
 SwarmMed is a platform for decentralized (swarm) learning on biomedical data, built on the client-controlled swarm workflow of [NVIDIA FLARE](https://github.com/NVIDIA/NVFlare). Each site keeps its data and trains on it locally; the sites exchange model parameters through a coordinating FL server, and in each round one site, drawn at random, aggregates them.
 
-This repository contains the **SwarmMedHub** web interface and the **`swarmed`** command-line interface (CLI). Both call the same Django services and use the same database, object storage, task queue and NVFlare runtime, so a project's data, network, training and results can be handled through either. This README describes SwarmMed 1.0.0; the full documentation is in [`docs/`](docs/index.md).
+This repository contains the **SwarmMedHub** web interface and the **`swarmed`** command-line interface (CLI). Both call the same Django services and use the same database, object storage, task queue and NVFlare runtime, so a project's data, network, training and results can be handled through either. This README describes SwarmMed 1.0.6; the full documentation is in [`docs/`](docs/index.md).
 
-The platform does not interpret a study's data. A study is a code bundle: a `training.py`, which reads the site's files through a small adapter (`flare_adapter`), and optional scripts for data checks, plots and per-case explanations. Between sites the platform sends model weights, training metrics and status, not the files. The templates in [`examples/`](examples/README.md) are such bundles for different kinds of data ([Templates](docs/templates.md)); the breast MRI study ([reproduction](docs/reproduce.md)) is the worked example and, so far, the only run across several hosts.
+The platform does not interpret a study's data. A study is a code bundle: a `training.py`, which reads the site's files through a small adapter (`flare_adapter`), and optional scripts for data checks, plots and per-case explanations. Between sites the platform sends model weights, training metrics and status, not the files. The templates in [`examples/`](examples/README.md) are such bundles for different kinds of data ([Templates](docs/templates.md)); the breast MRI study ([reproduction](docs/breast-mri-worked-example.md)) is the worked example. It and the ECG template have also run across three hospitals ([deployment across three hospitals](docs/deployment-across-three-hospitals.md)).
 
 ## 🧠 Frameworks and templates
 
@@ -21,7 +26,7 @@ The example training scripts exchange model weights with NVIDIA FLARE through a 
 
 Templates for six kinds of data (tabular clinical data, intensive-care EHR, 12-lead ECG, ECG with patient metadata, heart sound recordings and sleep EEG) are complete project folders: a PyTorch training script, a script that prepares a public dataset, data checks, plots and per-case explanations. [Templates](docs/templates.md) lists them with what was run for each.
 
-Only PyTorch has been run end to end with SwarmMed so far: the tabular example in `examples/pytorch`, in the [scalability benchmark](docs/scalability.md), and the breast-MRI worked example with PyTorch Lightning ([reproduction](docs/reproduce.md)). The six templates were each run to completion in NVIDIA FLARE's simulator with the job SwarmMed builds for them, on one host with simulated sites (11 November 2026). On 11 and 12 November 2026 each template also trained to completion on a SwarmMed local-test network (all sites as containers on one host, CPU) on a fresh installation of SwarmMed, through the CLI steps in its README, and its data checks, result plots and explanations ran in the Hub's sandbox. The other framework examples are provided but not validated. Jobs for TensorFlow and Keras are generated with NVFlare's PyTorch model persistor ([SwarmMed and NVIDIA FLARE](docs/nvflare-comparison.md)).
+Only PyTorch has been run end to end with SwarmMed so far: the tabular example in `examples/pytorch`, in the [scalability benchmark](docs/scalability-benchmark.md), and the breast-MRI worked example with PyTorch Lightning ([reproduction](docs/breast-mri-worked-example.md)). The six templates were each run to completion in NVIDIA FLARE's simulator with the job SwarmMed builds for them, on one host with simulated sites (11 November 2026). On 11 and 12 November 2026 each template also trained to completion on a SwarmMed local-test network (all sites as containers on one host, CPU) on a fresh installation of SwarmMed, through the CLI steps in its README, and its data checks, result plots and explanations ran in the Hub's sandbox. The other framework examples are provided but not validated. Jobs for TensorFlow and Keras are generated with NVFlare's PyTorch model persistor ([SwarmMed and NVIDIA FLARE](docs/swarmmed-and-nvidia-flare.md)).
 
 ## 🛠️ Installation & Setup
 
@@ -29,7 +34,7 @@ The [installation guide](docs/installation.md) describes each step and what it c
 
 ### 📋 1. Prerequisites
 
-- **Linux** on every host that runs the FL server or trains ([operating systems](docs/os-support.md)); people who only use the web interface can use any operating system with a current browser.
+- **Linux** on every host that runs the FL server or trains ([operating systems](docs/operating-systems.md)); people who only use the web interface can use any operating system with a current browser.
 - **Hardware** for the platform alone: at least 4 cores, 8 GB RAM and 100 GB disk; sites that train need what their model needs: the templates and the tabular example ran on CPUs, and the breast-MRI example needs an NVIDIA GPU ([hardware](docs/hardware.md)).
 - [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/), usable without `sudo`, and `git`, `make`, `curl`, `openssl` and `python3` (3.8 or later). Sites that train on a GPU also need the NVIDIA driver and the NVIDIA Container Toolkit.
 - **Internet access during installation, including `github.com`.** MinIO no longer publishes community images (`minio/minio` no longer exists on Docker Hub), so the stack builds MinIO `RELEASE.2025-09-07T16-13-09Z` from its pinned upstream source (`infrastructure/minio/`).
@@ -94,7 +99,7 @@ Create an admin account to access the web interface:
 make superuser
 ```
 
-Then open `https://<host>:5085` (port 443 serves the same site). Browsers warn about the certificate, which is issued by the internal CA for `localhost` and `127.0.0.1` only (see [Troubleshooting](#-troubleshooting)).
+Then open `https://<host>:5085` (port 443 serves the same site). Browsers warn about the certificate, which is issued by the internal CA for `localhost`, `127.0.0.1` and the internal names `swarmmedhub`, `host.docker.internal` and `172.17.0.1`, not for the host's own name or address (see [Troubleshooting](#-troubleshooting)).
 
 ## 📚 Documentation
 Serve the documentation locally at `http://localhost:9999` (it listens on all of the host's addresses while it runs):
@@ -118,7 +123,7 @@ make docs-serve
 
 ## 💻 Local CLI
 
-In SwarmMed 1.0.0, `swarmed` runs on the SwarmMedHub host, inside the application container, and uses the same database, object storage, Celery workers and current-project/current-network context as the web interface. It has so far been run only on Linux hosts. The host-side `uv run swarmed …` fails on a standard installation, because the generated `.env` names the database host `postgres`, which resolves only inside the Docker network; see the [CLI guide](docs/cli.md) for the overrides it needs.
+In SwarmMed 1.0.6, `swarmed` runs on the SwarmMedHub host, inside the application container, and uses the same database, object storage, Celery workers and current-project/current-network context as the web interface. It has so far been run only on Linux hosts. It can also run on the host as `uv run swarmed …`: since 1.0.1 it then uses the database, Redis and object-store ports published on the host and the internal CA in `.secrets/` ([CLI guide](docs/cli.md#running-on-the-host)).
 
 ```bash
 swarmed() { docker exec -w /app swarmmedhub python3 -m swarmed_cli.main "$@"; }
@@ -156,12 +161,12 @@ SwarmMed has not undergone an external security audit or penetration test. In br
 - **Validation, visualization and explainability scripts** run in short-lived containers on a separate Docker daemon, limited to 1 CPU, 1 GB of memory and 5 minutes (explainability scripts by default to 2 CPUs, 2 GB and 15 minutes), but their network is only partly isolated: they can reach the internet, MinIO, the application and worker containers and any service the host publishes on a non-loopback address, but not the Docker socket proxy, PostgreSQL or Redis. Treat them as trusted code.
 - **Raw data** is not part of any message the platform sends between sites, but the training code runs at every site with access to its data.
 
-Read the [threat model](docs/threat-model.md), [security controls](docs/security.md) and [networking](docs/networking.md) pages before deploying, and [SECURITY.md](SECURITY.md) for how to report a vulnerability.
+Read the [threat model](docs/threat-model.md), [security controls](docs/security-controls.md) and [networking](docs/networking.md) pages before deploying, and [SECURITY.md](SECURITY.md) for how to report a vulnerability.
 
 ## 📂 Troubleshooting
 
 ### 🔒 "Your connection is not private" (SSL Warning)
-The web interface's certificate is issued by the platform's internal certificate authority for `localhost` and `127.0.0.1` only. On the host itself, a browser that trusts the internal CA shows no warning for `https://localhost:5085`:
+The web interface's certificate is issued by the platform's internal certificate authority for `localhost` and `127.0.0.1` (and the internal names `swarmmedhub`, `host.docker.internal` and `172.17.0.1`), not for the host's own name or address. On the host itself, a browser that trusts the internal CA shows no warning for `https://localhost:5085`:
 
 ```bash
 sudo cp .secrets/certs/internal/ca.crt /usr/local/share/ca-certificates/internal-ca.crt

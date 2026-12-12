@@ -1296,7 +1296,7 @@ class StartRoleTests(NetworkFixture, TestCase):
                 # A heading of the guide.
                 self.assertIn(
                     "follow 'Returning to the coordinating server' in "
-                    "docs/failover.md.",
+                    "docs/server-failover.md.",
                     error,
                 )
 

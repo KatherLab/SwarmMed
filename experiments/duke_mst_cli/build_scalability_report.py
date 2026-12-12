@@ -174,7 +174,8 @@ def main() -> None:
         "* The completed 50-site run used "
         "`SWARMMEDHUB_SWARM_MAX_STATUS_REPORT_INTERVAL=600`. "
         "The first attempt aborted with NVFlare 2.7.1's default 90 s status limit; "
-        "see `docs/scalability.md` for the log evidence and configuration details.",
+        "see `docs/scalability-benchmark.md` for the log evidence and "
+        "configuration details.",
         "* Excluded attempts: "
         + ", ".join(
             f"{r['n_clients']} sites ({r['status']})"

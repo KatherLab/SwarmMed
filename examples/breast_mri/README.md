@@ -21,7 +21,7 @@ in [examples/README.md](../README.md).
 
 The worked example of the protocol was trained with
 `experiments/duke_mst_cli/training.py`; see
-[Reproducing the worked example](../../docs/reproduce.md).
+[Reproducing the worked example](../../docs/breast-mri-worked-example.md).
 
 ## Data layout
 

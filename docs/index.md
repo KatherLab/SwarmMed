@@ -1,80 +1,115 @@
 ---
-title: SwarmMed Documentation
-description: Documentation for SwarmMed 1.0.0, the SwarmMedHub web interface and the swarmed CLI.
+icon: material/home
+title: SwarmMed documentation
+description: Documentation for SwarmMed 1.0.6, the SwarmMedHub web interface and the swarmed CLI.
 ---
 
-# Welcome to SwarmMed Documentation
+# SwarmMed documentation
 
-!!! warning "Research Use Only"
+!!! warning "Research use only"
     This software is intended for research purposes only and is **not** a medical device. It has not been cleared or approved by any regulatory authority (e.g., FDA, EMA) for clinical use. The developers and contributors take no responsibility or liability for any clinical decisions made based on results obtained from this software.
 
-SwarmMed is a platform for **decentralized (swarm) learning** on biomedical data. Several institutions **train a machine-learning model together**: each keeps its data and trains on it locally, and the sites exchange model parameters instead of data. SwarmMed consists of the SwarmMedHub web interface and the `swarmed` command-line interface (CLI), and runs the training on NVIDIA FLARE.
+SwarmMed is a platform for **decentralized (swarm) learning** on biomedical data. It allows multiple parties to **collaboratively train** machine learning models **without sharing sensitive data**. SwarmMed consists of the **SwarmMedHub** web interface and the **`swarmed`** command-line interface and runs the training on NVIDIA FLARE.
 
-The platform does not interpret a study's data. A study is a code bundle: a `training.py` that reads the site's files through a small adapter, and optional scripts for data checks, plots and per-case explanations. [Templates](templates.md) provides such bundles for several kinds of data; the breast MRI study ([Reproducing the worked example](reproduce.md)) is the worked example.
+## :material-star-outline: Key features { #key-features }
 
-This documentation describes SwarmMed 1.0.0.
-
-## ✨ Key Features
 <div class="grid cards" markdown>
 
--   :material-assistant:{ .lg .middle } __Swarm Learning__
+-   :material-hub-outline:{ .lg .middle } __Data stay at each site__
 
     ---
 
-    Train models on decentralized data with NVIDIA FLARE's client-controlled swarm workflow.
-    Raw data stays at each site; model updates pass through the coordinating FL server, which can read them in the default configuration.
+    Each hospital trains on its own data and shares only model parameters. In every round a randomly drawn site combines the updates, so no site holds the aggregation role.
 
-    [:octicons-arrow-right-24: Background](background.md)
+    [:octicons-arrow-right-24: Concepts](concepts.md)
 
-    [:octicons-arrow-right-24: Threat Model](threat-model.md)
+-   :material-gesture-tap-button:{ .lg .middle } __No command line needed__
+
+    ---
+
+    Clinicians and data stewards run a whole study in the SwarmMedHub web interface, from checking the local data in a sandbox to training and reviewing results. Engineers script the same steps with the `swarmed` CLI.
+
+    [:octicons-arrow-right-24: Run a study](run-a-study.md)
+
+-   :material-puzzle-outline:{ .lg .middle } __Templates for many data types__
+
+    ---
+
+    Start from a ready-made project for tabular records, intensive-care data, ECG, heart sounds or sleep EEG, or bring your own PyTorch, TensorFlow or scikit-learn code.
+
+    [:octicons-arrow-right-24: Build a task](build-a-task.md)
+
+-   :material-magnify-scan:{ .lg .middle } __Explainable results__
+
+    ---
+
+    Each site reviews per-case explanations of the final model, such as Grad-CAM and occlusion maps, on its own data. Clinicians can record their own read before the model output is shown.
+
+    [:octicons-arrow-right-24: Explainability](explainability.md)
+
+-   :material-lan:{ .lg .middle } __Works inside hospital networks__
+
+    ---
+
+    Participating sites need only outbound connections and no public IP. Connect them through NetBird or the VPN and firewall rules you already have. If the coordinating server fails, a standby site can take over and the run resumes from the last completed round.
+
+    [:octicons-arrow-right-24: Networking](networking.md)
+
+    [:octicons-arrow-right-24: Server failover](server-failover.md)
+
+-   :material-shield-lock-outline:{ .lg .middle } __Open source with reviewable security__
+
+    ---
+
+    Released under the Apache License 2.0. Certificates for each study, encrypted connections and storage, optional two-factor login and an audit log. The threat model states openly what the platform protects and what it does not.
 
     [:octicons-arrow-right-24: Security](security.md)
 
--   :material-apps:{ .lg .middle } __Shared Interfaces__
-
-    ---
-
-    Use the SwarmMedHub web interface or the `swarmed` CLI against the same backend workflow.
-
-    [:octicons-arrow-right-24: Getting Started](getting-started.md)
-
-    [:octicons-arrow-right-24: Usage](usage.md)
-
--   :material-puzzle:{ .lg .middle } __Templates__
-
-    ---
-
-    Start a study from a template: a folder with the training script, data preparation, data checks, plots and explanations for one kind of data, from tabular records to ECG, heart sounds and sleep EEG.
-
-    [:octicons-arrow-right-24: Templates](templates.md)
-
-    [:octicons-arrow-right-24: Bring your own task](bring-your-own-task.md)
-
--   :material-scale:{ .lg .middle } __Scalability__
-
-    ---
-
-    Measured with 3 to 50 simulated sites on a single host. Every model update passes through the coordinating host, whose traffic grows with the number of sites.
-
-    [:octicons-arrow-right-24: Scalability](scalability.md)
-
-    [:octicons-arrow-right-24: Hardware](hardware.md)
-
--   :material-scale-balance:{ .lg .middle } __Apache-2.0 License__
-
-    ---
-
-    SwarmMed is open source, licensed under the Apache License 2.0 and available on GitHub.
-
-    [:octicons-arrow-right-24: Github](https://github.com/KatherLab/SwarmMed)
-    
-    [:octicons-arrow-right-24: Contribution](contribution.md)
+    [:octicons-arrow-right-24: GitHub](https://github.com/KatherLab/SwarmMed)
 
 </div>
 
-## 🧠 Frameworks and templates
+<div class="button-row" markdown>
 
-The example training scripts exchange model weights with NVIDIA FLARE through a small adapter (`flare_adapter`) that converts them to NumPy arrays, which keeps the exchange independent of the machine-learning library. The repository includes example projects for:
+[Get started](getting-started.md){ .md-button .md-button--primary }
+[Troubleshooting](troubleshooting.md){ .md-button }
+
+</div>
+
+## :material-play-circle-outline: Video walkthrough { #video-walkthrough }
+
+Watch a complete study in the SwarmMedHub web interface: create a project, import and check data, set up a network, train a model across sites, and review the results and per-case explanations. The video starts with a short introduction to swarm learning and runs about five minutes.
+
+<div class="video-wrapper" markdown="0">
+  <video controls preload="metadata" width="100%" poster="assets/walkthrough/poster.png">
+    <source src="assets/walkthrough/swarmmedhub-walkthrough.mp4" type="video/mp4">
+    Your browser cannot play this video. <a href="assets/walkthrough/swarmmedhub-walkthrough.mp4">Download the walkthrough (MP4)</a>.
+  </video>
+</div>
+
+The video uses a local test network, with two training sites as containers on one computer, and the [tabular template](templates.md). In a study across several hospitals the steps in the web interface are the same. Only the network setup differs ([Networking](networking.md)). Waiting times are shortened.
+
+??? info "Chapters"
+
+    | Time | Step |
+    |---|---|
+    | 0:06 | Introduction to swarm learning and SwarmMed |
+    | 0:57 | The example data and the local test network |
+    | 1:03 | Sign in |
+    | 1:17 | Create a project |
+    | 1:55 | Import data |
+    | 2:19 | Check the data |
+    | 2:46 | Create the network |
+    | 3:15 | Start the network |
+    | 3:34 | Train |
+    | 4:08 | Results |
+    | 4:33 | Explain |
+    | 4:55 | Finish |
+    | 5:10 | Get started |
+
+## :material-layers-outline: Supported frameworks { #supported-frameworks }
+
+SwarmMed is framework-agnostic and provides a built-in adapter for all major machine learning libraries:
 
 - **PyTorch** & **PyTorch Lightning**
 - **TensorFlow** & **Keras**
@@ -82,31 +117,45 @@ The example training scripts exchange model weights with NVIDIA FLARE through a 
 - **Hugging Face Transformers**
 - **MONAI**
 
-Templates for six kinds of data (tabular clinical data, intensive-care EHR, 12-lead ECG, ECG with patient metadata, heart sound recordings and sleep EEG) are complete project folders: a PyTorch training script, a script that prepares a public dataset, data checks, plots and per-case explanations. [Templates](templates.md) lists them with what was run for each.
+The adapter exchanges model weights as NumPy arrays, so the exchange does not depend on the library. PyTorch has been tested end to end. The other examples are starting points.
 
-Only PyTorch has been run end to end with SwarmMed so far: the tabular example in `examples/pytorch`, in the [scalability benchmark](scalability.md), and the breast-MRI worked example with PyTorch Lightning ([Reproducing the worked example](reproduce.md)). The six templates were each run to completion in NVIDIA FLARE's simulator with the job SwarmMed builds for them, on one host with simulated sites (11 November 2026). On 11 and 12 November 2026 each template also trained to completion on a SwarmMed local-test network (all sites as containers on one host, CPU) on a fresh installation of SwarmMed, through the CLI steps in its README, and its data checks, result plots and explanations ran in the Hub's sandbox. The other framework examples are provided but not validated. Jobs for TensorFlow and Keras are generated with NVFlare's PyTorch model persistor ([SwarmMed and NVIDIA FLARE](nvflare-comparison.md)).
+## :material-help-circle-outline: Getting help { #getting-help }
 
-## ❓ FAQ
+Routine installation and runtime errors are covered in
+[Troubleshooting](troubleshooting.md). If that does not help, open an issue at
+<https://github.com/KatherLab/SwarmMed/issues> with the version, your system and
+the relevant log lines. Do not include secrets or patient data.
+
+## :material-frequently-asked-questions: FAQ { #faq }
 
 ### What is SwarmMed?
 
-SwarmMed is a platform for decentralized learning on biomedical data. It combines the SwarmMedHub web interface with the `swarmed` CLI, which runs inside the web interface's application container, so teams can collaborate without sharing raw data.
+SwarmMed is a platform for decentralized learning on biomedical data. It combines the SwarmMedHub web interface with the `swarmed` command-line interface. Both work on the same projects, data, networks and results, so a team can use either.
 
 ### What kinds of data can SwarmMed train on?
 
-Any data that a Python training script can read from the site's files. Each site's registered files reach the project's `training.py` through the platform's data adapter, and the sites exchange model weights; the platform does not interpret the data. The worked example trains on 3D breast MRI, and the [templates](templates.md) train on tabular clinical data, intensive-care EHR, 12-lead ECG, ECG with patient metadata, heart sound recordings and sleep EEG, each converted by the template's `prepare_data.py` into compact `.npz` files first. Files imported into SwarmMedHub need an extension listed in `ALLOWED_EXTENSIONS`. SwarmMed's built-in default (`core/settings/base.py`) covers tables (CSV, TSV, Parquet), arrays (NumPy, HDF5), DICOM, NIfTI, common image formats, WAV and FLAC audio, EDF and BDF recordings, WFDB records (`.hea`, `.dat`) and MATLAB files. A value in `.env` overrides the default: an installation set up with an earlier version keeps its old list there and has to add `.wav,.flac,.edf,.bdf,.dat,.hea,.mat,.tsv` to import these files.
+Any data that a Python training script can read. Each site registers its files in SwarmMedHub, the project's `training.py` reads them through the data adapter, and the sites exchange only model weights. The [templates](templates.md) cover tabular clinical data, intensive-care records, ECG, heart sounds and sleep EEG, and the [worked example](breast-mri-worked-example.md) uses 3D breast MRI.
 
-### How does Swarm Learning work?
+Imported files need an extension listed in `ALLOWED_EXTENSIONS`. The default covers tables (CSV, TSV, Parquet), arrays (NumPy, HDF5), DICOM, NIfTI, common image formats, WAV and FLAC audio, EDF and BDF recordings, WFDB records and MATLAB files. If your `.env` was created with an earlier version, it may hold an older list. Add `.wav,.flac,.edf,.bdf,.dat,.hea,.mat,.tsv` to it to import these files.
 
-Each site trains the current model on its own data and shares only the resulting model parameters. In each round one site, drawn at random, averages the sites' updates into the next model. In SwarmMed every update is relayed through the coordinating FL server, which can read it in the default configuration. Sharing parameters reduces data movement but does not by itself make a collaboration private: see the [Threat model](threat-model.md).
+### How does swarm learning work?
+
+Each site trains the current model on its own data and shares only the resulting model parameters. In each round one site, drawn at random, averages the sites' updates into the next model. In SwarmMed every update is relayed through the coordinating FL server, which can read it in the default configuration. Sharing parameters reduces data movement, but it does not by itself make a collaboration private. See the [threat model](threat-model.md).
 
 ### How has SwarmMed been validated?
 
-With one public dataset: the Duke breast-MRI cohort, split by patient into three label-balanced shares on three GPU hosts of one institution, with the FL server on a fourth host. The final models were also scored on test sets of six other cohorts. This shows the platform running a swarm across separate hosts; it does not show a deployment across institutions and their networks, or training on data from different institutions. See [Reproducing the worked example](reproduce.md) and [Scalability](scalability.md). The six templates for other kinds of data were each run to completion in NVIDIA FLARE's simulator, with the job SwarmMed builds, on one host with simulated sites; [Templates](templates.md) lists what was run for each, with dates. These runs show that the templates' training runs to completion; they do not validate the models or a deployment across sites. One of them, `ecg_ptbxl`, also trained across three hospitals, each on its own server and institutional network, joined by a VPN, three times with different seeds, with a development version of SwarmMed (changes now in 1.0.3), installed and operated remotely by the SwarmMed team in an added container on each server, and with public data placed at the hospitals ([its README](https://github.com/KatherLab/SwarmMed/blob/main/examples/ecg_ptbxl/README.md#what-was-run)). These runs show a technical deployment across institutions, not training on data of the institutions themselves.
+SwarmMed has so far been tested with public datasets. The main test is the breast MRI worked example. The public Duke cohort was split by patient across three GPU workstations in one institution, with the FL server on a fourth machine, and the swarm model was compared with centralized training, local training at each site, and an ensemble of the local models. The comparison also includes a run started from the web interface and a control run with scrambled labels. [Breast MRI worked example](breast-mri-worked-example.md) describes these runs and how to repeat them.
+
+To test SwarmMed beyond one institution, the team installed it at three hospitals of the ODELIA consortium. Each hospital connected to a coordinating server over the consortium's VPN, without opening inbound ports. An ECG model and the breast MRI example both trained to completion across the hospitals. A run was also stopped at one hospital and then resumed from a checkpoint. [Deployment across three hospitals](deployment-across-three-hospitals.md) describes the setup and the problems found.
+
+Each [template](templates.md) for other kinds of data, such as tabular records, ECG, heart sounds and sleep EEG, trains to completion on a local test network. [Scalability benchmark](scalability-benchmark.md) reports test networks with up to 50 sites on a single host.
+
+These tests show that the software works across machines and institutions. They do not validate a model for clinical use. They also do not cover the curation of a hospital's own patient data or day-to-day operation by hospital staff.
 
 ### What are the system requirements for SwarmMed?
 
-Every host that runs the FL server or trains needs Linux, Docker Engine with the Compose plugin and, for imaging models such as the breast-MRI example, an NVIDIA GPU with the NVIDIA Container Toolkit. People who only use the web interface can use any operating system with a current browser. The web interface proposes this host's overlay address (NetBird or Tailscale) as the FL server's address; any other IPv4 address that every site can reach can be entered instead. See [Installation](installation.md), [Operating systems](os-support.md), [Hardware](hardware.md) and [Networking](networking.md).
+Every host that runs the FL server or trains needs Linux, Docker Engine with the Compose plugin and, for imaging models such as the breast-MRI example, an NVIDIA GPU with the NVIDIA Container Toolkit. People who only use the web interface can use any operating system with a current browser. The web interface proposes this host's overlay address (NetBird or Tailscale) as the FL server's address. Any other IPv4 address that every site can reach can be entered instead. See [Installation](installation.md), [Operating systems](operating-systems.md), [Hardware](hardware.md) and [Networking](networking.md).
 
 ### How can I contribute to SwarmMed?
-We welcome contributions to the SwarmMed project. Please refer to the [Contribution Guide](contribution.md) for more information on how to get involved.
+
+Contributions are welcome. [Contributing](contributing.md) explains how to report issues, propose changes and run the tests.
